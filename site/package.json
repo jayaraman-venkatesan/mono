@@ -13,7 +13,7 @@
     "test:e2e": "playwright test",
     "build": "astro check && astro build",
     "preview": "astro preview",
-    "check:links": "linkinator dist --recurse --skip 'mailto:|linkedin.com|amazon.com|a.co'"
+    "check:links": "linkinator dist --recurse --skip 'mailto:|linkedin.com|amazon.com|a.co|jayaraman-venkatesan.github.io'"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.6.0",

@@ -300,6 +300,67 @@ h3 {
   }
 }
 
+.archive__header {
+  max-width: 54rem;
+  margin-bottom: clamp(3rem, 7vw, 5rem);
+}
+
+.archive-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.archive-grid .case-study-card,
+.archive-grid .writing-card {
+  height: 100%;
+}
+
+.archive__group {
+  margin-top: clamp(4rem, 8vw, 7rem);
+  padding-top: clamp(3rem, 6vw, 5rem);
+  border-top: 1px solid var(--color-rule);
+}
+
+.archive__group > h2,
+.archive > section > h2 {
+  margin-bottom: 2rem;
+}
+
+.detail-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--color-rule);
+}
+
+.redirect-page,
+.not-found {
+  display: grid;
+  width: min(calc(100% - 2rem), 48rem);
+  min-height: 100vh;
+  align-content: center;
+  margin-inline: auto;
+  border-top: 0;
+}
+
+@media (min-width: 48rem) {
+  .archive-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .archive-grid--writing {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 72rem) {
+  .archive-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .hero {
   display: grid;
   min-height: calc(100vh - 4.75rem);
