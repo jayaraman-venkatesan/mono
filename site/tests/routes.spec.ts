@@ -61,3 +61,32 @@ test("renders a useful not-found page", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "View selected work" })).toBeVisible();
 });
+
+test("serves durable public assets", async ({ request }) => {
+  for (const path of [
+    "/resume.pdf",
+    "/Team17_FinalThesis.pdf",
+    "/images/my-pic.jpeg",
+    "/og/home.svg",
+    "/robots.txt",
+    "/sitemap-index.xml",
+  ]) {
+    const response = await request.get(path);
+    expect(response.ok(), `${path} should resolve`).toBe(true);
+  }
+});
+
+test("uses unique canonical metadata", async ({ page }) => {
+  await page.goto("/work/payment-platform/");
+  await expect(page).toHaveTitle(
+    "Building a payment platform with room to change — Jayaraman Venkatesan",
+  );
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://jayaraman-venkatesan.github.io/work/payment-platform/",
+  );
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
+    "content",
+    /provider-neutral payment service/,
+  );
+});
