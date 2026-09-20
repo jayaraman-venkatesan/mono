@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 test("renders recruiter-first shell and primary navigation", async ({ page }) => {
   await page.goto("/");
@@ -61,4 +62,29 @@ test("keeps metrics as supporting copy", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText(/4–5K transactions per day/)).toBeVisible();
   await expect(page.locator("[data-counter]")).toHaveCount(0);
+});
+
+test("has no automatically detectable accessibility violations", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForTimeout(600);
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("disables reveal transforms for reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const transform = await page.locator("[data-reveal]").first().evaluate(
+    (element) => getComputedStyle(element).transform,
+  );
+  expect(transform).toBe("none");
+});
+
+test("supports keyboard navigation with visible focus", async ({ page, isMobile }) => {
+  test.skip(Boolean(isMobile), "Touch browsers do not expose desktop tab-key behavior");
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main-content")).toBeFocused();
 });

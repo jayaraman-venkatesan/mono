@@ -6,6 +6,7 @@ import ContactSection from "@/components/ContactSection.astro";
 import ExperienceList from "@/components/ExperienceList.astro";
 import Hero from "@/components/Hero.astro";
 import OpenSourceSection from "@/components/OpenSourceSection.astro";
+import Reveal from "@/components/Reveal.astro";
 import SectionHeading from "@/components/SectionHeading.astro";
 import WritingCard from "@/components/WritingCard.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
@@ -22,25 +23,34 @@ const featuredWriting = getFeatured(await getCollection("writing"));
 <BaseLayout title={site.title} description={site.description}>
   <Hero />
   <section class="section" id="work" aria-labelledby="work-title">
-    <SectionHeading
-      id="work-title"
-      eyebrow="Selected work"
-      title="Systems that earned their complexity"
-    />
+    <Reveal>
+      <SectionHeading
+        id="work-title"
+        eyebrow="Selected work"
+        title="Systems that earned their complexity"
+      />
+    </Reveal>
     <div class="work-grid">
       {featuredWork.map((entry, index) => (
-        <CaseStudyCard entry={entry} featured={index === 0} />
+        <Reveal
+          class={index === 0 ? "work-card-reveal work-card-reveal--featured" : "work-card-reveal"}
+          delay={index * 80}
+        >
+          <CaseStudyCard entry={entry} featured={index === 0} />
+        </Reveal>
       ))}
     </div>
     <a class="text-link section-link" href="/work/">View all engineering work →</a>
   </section>
   <section class="section experience" id="experience" aria-labelledby="experience-title">
     <div class="experience__intro">
-      <SectionHeading
-        id="experience-title"
-        eyebrow="Experience"
-        title="A career across platforms, products, and research"
-      />
+      <Reveal>
+        <SectionHeading
+          id="experience-title"
+          eyebrow="Experience"
+          title="A career across platforms, products, and research"
+        />
+      </Reveal>
       <p>
         From global payments at Visa to research at Northeastern and enterprise
         platforms in Michigan.
@@ -51,14 +61,18 @@ const featuredWriting = getFeatured(await getCollection("writing"));
   </section>
   <OpenSourceSection groups={openSourceGroups} repositories={selectedRepositories} />
   <section class="section" id="writing" aria-labelledby="writing-title">
-    <SectionHeading
-      id="writing-title"
-      eyebrow="Writing"
-      title="Notes from building and learning"
-    />
+    <Reveal>
+      <SectionHeading
+        id="writing-title"
+        eyebrow="Writing"
+        title="Notes from building and learning"
+      />
+    </Reveal>
     <div class="writing-grid">
       {featuredWriting.map((entry, index) => (
-        <WritingCard entry={entry} featured={index === 0} />
+        <Reveal delay={index * 80}>
+          <WritingCard entry={entry} featured={index === 0} />
+        </Reveal>
       ))}
     </div>
     <a class="text-link section-link" href="/writing/">Read all writing →</a>

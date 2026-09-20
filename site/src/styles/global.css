@@ -814,6 +814,35 @@ h3 {
   text-decoration: none;
 }
 
+.js .reveal {
+  opacity: 0;
+  transform: translateY(1rem);
+  transition:
+    opacity 500ms ease var(--reveal-delay, 0ms),
+    transform 500ms ease var(--reveal-delay, 0ms);
+}
+
+.js .reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.case-study-card__art {
+  transition: transform 450ms ease;
+}
+
+.case-study-card:hover .case-study-card__art,
+.case-study-card:focus-within .case-study-card__art {
+  transform: scale(1.015) translateY(-0.125rem);
+}
+
+.work-card-reveal,
+.work-card-reveal .case-study-card,
+.writing-grid > .reveal,
+.writing-grid > .reveal .writing-card {
+  height: 100%;
+}
+
 @media (max-width: 47.99rem) {
   .hero {
     padding-top: 3.5rem;
@@ -844,6 +873,10 @@ h3 {
 
   .work-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .work-card-reveal--featured {
+    grid-column: 1 / -1;
   }
 
   .case-study-card--featured {
@@ -882,5 +915,21 @@ h3 {
 
   .about {
     grid-template-columns: minmax(0, 1.1fr) minmax(17rem, 0.9fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .js .reveal,
+  .case-study-card__art {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

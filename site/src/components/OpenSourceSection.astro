@@ -1,5 +1,6 @@
 ---
 import SectionHeading from "@/components/SectionHeading.astro";
+import Reveal from "@/components/Reveal.astro";
 import type { OpenSourceGroup, SelectedRepository } from "@/data/openSource";
 
 interface Props {
@@ -12,11 +13,13 @@ const { groups, repositories } = Astro.props;
 
 <section class="section" id="open-source" aria-labelledby="open-source-title">
   <div class="open-source__intro">
-    <SectionHeading
-      id="open-source-title"
-      eyebrow="Open source"
-      title="Useful changes, upstream"
-    />
+    <Reveal>
+      <SectionHeading
+        id="open-source-title"
+        eyebrow="Open source"
+        title="Useful changes, upstream"
+      />
+    </Reveal>
     <p>
       I contribute where protocol details, transport behavior, and developer
       tooling meet—turning real failure modes and evolving standards into tested
