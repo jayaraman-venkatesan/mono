@@ -1,0 +1,42 @@
+---
+import type { Education } from "@/data/education";
+
+interface Props {
+  education: Education[];
+}
+
+const { education } = Astro.props;
+---
+
+<section class="section about" id="about" aria-labelledby="about-title">
+  <div class="about__copy">
+    <p class="eyebrow">About</p>
+    <h2 id="about-title">Curious about the layers beneath the product.</h2>
+    <p>
+      I enjoy moving between platform architecture and the user experience it
+      enables. My work spans distributed services, cloud systems, full-stack
+      products, data research, and operating systems.
+    </p>
+    <p>
+      Outside engineering, I read widely and write about ideas that change how
+      I see technology and the world.
+    </p>
+  </div>
+  <aside class="education" aria-label="Education and focused strengths">
+    <h3>Education</h3>
+    {education.map((item) => (
+      <div class="education__item">
+        <strong>{item.school}</strong>
+        <span>{item.degree}</span>
+        <span>{item.distinction}</span>
+      </div>
+    ))}
+    <h3>Focused strengths</h3>
+    <ul class="tag-list">
+      <li>Platform engineering</li>
+      <li>Distributed systems</li>
+      <li>Product delivery</li>
+      <li>Research and data</li>
+    </ul>
+  </aside>
+</section>
