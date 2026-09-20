@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (- [ ]) syntax for tracking.
 
-**Goal:** Replace the current Next.js portfolio with an editable Astro 7 static site that presents Jayaraman as a systems-and-product engineer through recruiter-friendly case studies, experience, writing, and contact content.
+**Goal:** Replace the current Next.js portfolio with an editable Astro 7 static site that presents Jayaraman as a systems-and-product engineer through recruiter-friendly case studies, experience, curated open-source work, writing, and contact content.
 
-**Architecture:** Astro statically renders a homepage, work index, case-study pages, writing index, article pages, compatibility redirects, and a custom 404 page. Markdown content collections hold case studies and writing; small typed data modules hold site identity, experience, education, and archived projects. Plain CSS provides the approved warm editorial system and a tiny browser script adds progressive reveal motion.
+**Architecture:** Astro statically renders a homepage, work index, case-study pages, writing index, article pages, compatibility redirects, and a custom 404 page. Markdown content collections hold case studies and writing; small typed data modules hold site identity, experience, education, and explicitly reviewed open-source links. Plain CSS provides the approved warm editorial system and a tiny browser script adds progressive reveal motion.
 
 **Tech Stack:** Astro 7.3.3, Node.js 22.12.0 or newer, TypeScript strict mode, Markdown content collections, plain CSS, Vitest, Playwright, axe-core, Linkinator, GitHub Pages
 
@@ -23,6 +23,9 @@
 - Metrics remain supporting prose or understated evidence callouts; never render animated counters or dashboard-style metric tiles.
 - Motion must respect prefers-reduced-motion and must not block reading or interaction.
 - Do not add a CMS, analytics, a contact-form backend, a heavy animation library, or client-side framework components.
+- Do not fetch GitHub data at build time or in the browser. Keep the reviewed contribution and repository links explicit in typed data.
+- Do not render repository counts, contribution graphs, star counts, language percentages, or animated contribution metrics.
+- Do not present forks, coursework, tutorials, CRUD samples, or bug-reproduction repositories as portfolio projects.
 - Preserve the existing portrait, résumé, thesis PDF, and useful public image assets.
 - Every task ends with its listed verification and commit before the next task begins.
 
@@ -46,6 +49,7 @@
 - src/data/site.ts — identity, positioning, navigation, social/contact links, and résumé path.
 - src/data/experience.ts — chronological employment and research history.
 - src/data/education.ts — Northeastern and Madras Institute of Technology records.
+- src/data/openSource.ts — reviewed upstream contribution groups and selected owned repositories.
 - src/lib/content.ts — published/featured sorting helpers.
 - src/lib/content.test.ts — unit tests for publication and sorting behavior.
 
@@ -60,6 +64,7 @@
 - src/components/SectionHeading.astro — consistent section titles and optional eyebrow.
 - src/components/CaseStudyCard.astro — featured and archive card variants.
 - src/components/ExperienceList.astro — compact career progression.
+- src/components/OpenSourceSection.astro — upstream contribution groups and selected-repository shelf.
 - src/components/WritingCard.astro — technical-writing and personal-note variants.
 - src/components/AboutSection.astro — biography, education, and focused strengths.
 - src/components/ContactSection.astro — email, LinkedIn, GitHub, and résumé actions.
@@ -304,12 +309,13 @@ Run:
 - Create: src/data/site.ts
 - Create: src/data/experience.ts
 - Create: src/data/education.ts
+- Create: src/data/openSource.ts
 - Create: src/lib/content.ts
 - Create: src/lib/content.test.ts
 
 **Interfaces:**
 - Consumes: Astro glob loader and public asset paths /images/my-pic.jpeg and /resume.pdf.
-- Produces: collections caseStudies and writing; types SiteConfig, Experience, and Education; functions getPublished(entries) and getFeatured(entries).
+- Produces: collections caseStudies and writing; types SiteConfig, Experience, Education, OpenSourceGroup, and SelectedRepository; functions getPublished(entries) and getFeatured(entries).
 
 - [ ] **Step 1: Write failing sorting tests**
 
@@ -494,6 +500,7 @@ Write src/data/site.ts:
       nav: [
         { label: "Work", href: "/#work" },
         { label: "Experience", href: "/#experience" },
+        { label: "Open Source", href: "/#open-source" },
         { label: "Writing", href: "/#writing" },
         { label: "About", href: "/#about" },
         { label: "Contact", href: "/#contact" },
@@ -626,7 +633,81 @@ Write src/data/education.ts:
       },
     ];
 
-- [ ] **Step 8: Verify schemas, types, and tests**
+- [ ] **Step 8: Add the reviewed open-source data**
+
+Write src/data/openSource.ts with explicit types for contribution links, grouped upstream work, and owned repositories. Use these exact public links:
+
+    export type ContributionLink = {
+      label: string;
+      href: string;
+    };
+
+    export type OpenSourceGroup = {
+      project: string;
+      owner: string;
+      summary: string;
+      featured?: boolean;
+      links: ContributionLink[];
+    };
+
+    export type SelectedRepository = {
+      name: string;
+      summary: string;
+      href: string;
+    };
+
+    export const openSourceGroups: OpenSourceGroup[] = [
+      {
+        project: "Model Context Protocol C# SDK",
+        owner: "Model Context Protocol",
+        featured: true,
+        summary:
+          "Keeping an official SDK aligned with evolving schema, authorization, error, and transport semantics.",
+        links: [
+          { label: "JSON Schema compliance", href: "https://github.com/modelcontextprotocol/csharp-sdk/pull/1568" },
+          { label: "Dynamic client registration", href: "https://github.com/modelcontextprotocol/csharp-sdk/pull/1613" },
+          { label: "Stateless transport capabilities", href: "https://github.com/modelcontextprotocol/csharp-sdk/pull/1509" },
+        ],
+      },
+      {
+        project: "gqlgen",
+        owner: "99designs",
+        summary:
+          "Added a configurable WebSocket payload-read limit to close an unbounded-message denial-of-service path.",
+        links: [
+          { label: "WebSocket payload limit", href: "https://github.com/99designs/gqlgen/pull/4148" },
+        ],
+      },
+      {
+        project: "WireMock.Net",
+        owner: "WireMock-Net",
+        summary:
+          "Added mapping controls and corrected scenario-state transitions during delayed responses.",
+        links: [
+          { label: "Mapping controls", href: "https://github.com/wiremock/WireMock.Net/pull/1437" },
+          { label: "Scenario-state fix", href: "https://github.com/wiremock/WireMock.Net/pull/1436" },
+        ],
+      },
+    ];
+
+    export const selectedRepositories: SelectedRepository[] = [
+      {
+        name: "Research-to-Repo",
+        summary:
+          "A document-driven Codex and GitHub workflow that turns research into reviewed, verified portfolio projects.",
+        href: "https://github.com/jayaraman-venkatesan/research-to-repo",
+      },
+      {
+        name: "EGOS-2k+",
+        summary:
+          "An extension of Cornell's compact RISC-V operating system exploring processes, system calls, and kernel internals.",
+        href: "https://github.com/jayaraman-venkatesan/EGOS-2k-plus",
+      },
+    ];
+
+Do not add the user's forks as repositories. Do not add `stateless-verify`, `mcp-get-bug-repro`, `sep-2106-demo`, networking assignments, Tuiter applications, or CRUD practice repositories.
+
+- [ ] **Step 9: Verify schemas, types, and tests**
 
 Run:
 
@@ -635,7 +716,7 @@ Run:
 
 Expected: all unit tests pass and Astro reports no content or TypeScript errors.
 
-- [ ] **Step 9: Commit**
+- [ ] **Step 10: Commit**
 
 Run:
 
@@ -988,6 +1069,7 @@ Run:
 - Create: src/components/Hero.astro
 - Create: src/components/CaseStudyCard.astro
 - Create: src/components/ExperienceList.astro
+- Create: src/components/OpenSourceSection.astro
 - Create: src/components/WritingCard.astro
 - Create: src/components/AboutSection.astro
 - Create: src/components/ContactSection.astro
@@ -995,8 +1077,8 @@ Run:
 - Expand: tests/home.spec.ts
 
 **Interfaces:**
-- Consumes: site, experience, education, getCollection("caseStudies"), getCollection("writing"), getFeatured().
-- Produces: homepage anchors #work, #experience, #writing, #about, #contact and card variants featured/archive.
+- Consumes: site, experience, education, openSourceGroups, selectedRepositories, getCollection("caseStudies"), getCollection("writing"), getFeatured().
+- Produces: homepage anchors #work, #experience, #open-source, #writing, #about, #contact and card variants featured/archive.
 
 - [ ] **Step 1: Expand the failing homepage test**
 
@@ -1009,12 +1091,27 @@ Add to tests/home.spec.ts:
         mainText.indexOf("Experience"),
       );
       expect(mainText.indexOf("Experience")).toBeLessThan(
+        mainText.indexOf("Open source"),
+      );
+      expect(mainText.indexOf("Open source")).toBeLessThan(
         mainText.indexOf("Writing"),
       );
       await expect(page.locator("#work article")).toHaveCount(4);
       await expect(page.getByText("Payment infrastructure")).toBeVisible();
       await expect(page.getByText("United Wholesale Mortgage")).toBeVisible();
       await expect(page.getByText("Northeastern University")).toBeVisible();
+    });
+
+    test("shows reviewed upstream work without an activity dashboard", async ({ page }) => {
+      await page.goto("/");
+      const section = page.locator("#open-source");
+      await expect(section.getByText("Model Context Protocol C# SDK")).toBeVisible();
+      await expect(section.getByText("gqlgen", { exact: true })).toBeVisible();
+      await expect(section.getByText("WireMock.Net", { exact: true })).toBeVisible();
+      await expect(section.getByText("Research-to-Repo", { exact: true })).toBeVisible();
+      await expect(section.getByText("EGOS-2k+", { exact: true })).toBeVisible();
+      await expect(section.locator('a[href="https://github.com/modelcontextprotocol/csharp-sdk/pull/1568"]')).toHaveCount(1);
+      await expect(section.locator('[data-contribution-count], [data-github-stars], [data-language-chart]')).toHaveCount(0);
     });
 
     test("keeps metrics as supporting copy", async ({ page }) => {
@@ -1049,6 +1146,8 @@ When entry.data.image and entry.data.imageAlt both exist, render the image with 
 
 ExperienceList.astro accepts items: Experience[] and renders an ordered list with organization, role, dates, location, no more than two concise highlights, and no more than six focused technologies per entry.
 
+OpenSourceSection.astro accepts groups: OpenSourceGroup[] and repositories: SelectedRepository[]. It renders a semantic section with id="open-source", the heading “Useful changes, upstream”, one featured MCP card, two supporting contribution cards, and a compact “Selected repositories” shelf. Each contribution link names the change and opens the upstream pull request. Each repository link names the owned repository. The component does not render contribution totals, stars, charts, language percentages, or fork cards.
+
 WritingCard.astro accepts entry: CollectionEntry<"writing"> and renders category, title, summary, tags, date, and /writing/{entry.id}/.
 
 AboutSection.astro accepts education: Education[] and renders a short biography, both degrees, and these focused strength groups: Platform engineering; Distributed systems; Product delivery; Research and data.
@@ -1066,11 +1165,13 @@ In src/pages/index.astro:
     import ContactSection from "@/components/ContactSection.astro";
     import ExperienceList from "@/components/ExperienceList.astro";
     import Hero from "@/components/Hero.astro";
+    import OpenSourceSection from "@/components/OpenSourceSection.astro";
     import SectionHeading from "@/components/SectionHeading.astro";
     import WritingCard from "@/components/WritingCard.astro";
     import BaseLayout from "@/layouts/BaseLayout.astro";
     import { education } from "@/data/education";
     import { experience } from "@/data/experience";
+    import { openSourceGroups, selectedRepositories } from "@/data/openSource";
     import { site } from "@/data/site";
     import { getFeatured } from "@/lib/content";
 
@@ -1093,6 +1194,7 @@ In src/pages/index.astro:
         <SectionHeading id="experience-title" eyebrow="Experience" title="A career across platforms, products, and research" />
         <ExperienceList items={experience} />
       </section>
+      <OpenSourceSection groups={openSourceGroups} repositories={selectedRepositories} />
       <section class="section" id="writing" aria-labelledby="writing-title">
         <SectionHeading id="writing-title" eyebrow="Writing" title="Notes from building and learning" />
         <div class="writing-grid">
@@ -1112,6 +1214,7 @@ Add component-scoped CSS so:
 - The portrait uses object-fit: cover, object-position: center, and a rounded editorial frame.
 - The first case study spans two columns above 72rem; all cards become one column below 48rem.
 - Experience uses a simple vertical rule without fixed-width date blocks.
+- Open-source cards use the approved asymmetric three-column desktop layout and collapse to one column below 48rem; the repository shelf uses two columns on desktop and one on mobile.
 - Technology lists wrap and never overflow.
 - At 375 px viewport width, no horizontal scrollbar is present.
 
@@ -1542,6 +1645,7 @@ README.md must include these exact sections:
 - Edit homepage and links: src/data/site.ts
 - Edit experience: src/data/experience.ts
 - Edit education: src/data/education.ts
+- Edit open-source contributions and selected repositories: src/data/openSource.ts; include only reviewed public links and never label a fork as an owned project
 - Add a case study: copy an existing file in src/content/case-studies, choose a unique filename, complete every required frontmatter field, and run npm run check
 - Add writing: copy an existing file in src/content/writing, choose a unique filename, complete every required frontmatter field, and run npm run check
 - Replace résumé: overwrite public/resume.pdf without changing its filename
@@ -1591,6 +1695,7 @@ Inspect the built site at 375×812, 768×1024, 1440×900, and 1920×1080. Confir
 - hero headline and portrait remain balanced;
 - all body copy is readable without zoom;
 - selected-work hierarchy remains clear;
+- open-source cards follow Experience, remain readable without metric-style decoration, and expose descriptive pull-request links;
 - experience dates and technology tags wrap cleanly;
 - focus indicators are visible;
 - reduced-motion mode has no entrance transforms;
@@ -1616,7 +1721,9 @@ Run:
 - Confirm four featured case studies and five archive projects are present.
 - Confirm four technical articles and three personal notes are present.
 - Confirm employer content contains no non-public detail.
-- Confirm homepage order is Hero, Selected Work, Experience, Writing, About, Contact.
+- Confirm homepage order is Hero, Selected Work, Experience, Open Source, Writing, About, Contact.
+- Confirm the homepage shows the three approved upstream groups and only Research-to-Repo and EGOS-2k+ in the selected-repository shelf.
+- Confirm no fork, coursework repository, tutorial app, CRUD sample, bug-reproduction repository, GitHub counter, star count, or language chart appears.
 - Confirm metrics appear only as supporting prose or evidence callouts.
 - Confirm all old public routes resolve through compatibility pages.
 - Confirm GitHub Pages workflow uses the official Astro action and uploads dist.

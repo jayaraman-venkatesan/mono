@@ -1,7 +1,7 @@
 # Portfolio Redesign Design
 
 **Date:** 2026-09-19  
-**Status:** Approved in conversation; awaiting review of this written specification
+**Status:** Approved in conversation, including the open-source curation revision
 
 ## Purpose
 
@@ -14,6 +14,7 @@ The site will position Jayaraman as a **senior software engineer who builds reli
 - Present a clear “Systems + Product” identity.
 - Lead with engineering impact rather than a generic technology inventory.
 - Turn selected work into concise, credible engineering stories.
+- Show meaningful upstream open-source work as evidence of collaboration, protocol fluency, and production-minded engineering.
 - Remain useful for backend/platform, full-stack, and general senior software-engineering opportunities.
 - Make content updates straightforward through Markdown and small data files.
 - Preserve GitHub Pages deployment with a fast, static output.
@@ -25,6 +26,8 @@ The site will position Jayaraman as a **senior software engineer who builds reli
 - No content-management system or database.
 - No contact-form backend; contact actions link to email, LinkedIn, and GitHub.
 - No analytics in the initial release.
+- No GitHub activity dashboard, contribution graph, repository-count display, or automatically generated repository feed.
+- No coursework, tutorial applications, CRUD exercises, one-off bug reproductions, or forks presented as independent portfolio projects.
 - No elaborate WebGL, scroll hijacking, cursor effects, typewriter animation, animated metric counters, or other showcase effects that compete with the content.
 - No disclosure of confidential employer information. Employer work uses only résumé-level facts already public.
 
@@ -47,6 +50,7 @@ The primary navigation is:
 
 - Work
 - Experience
+- Open Source
 - Writing
 - About
 - Contact
@@ -56,9 +60,10 @@ The homepage contains, in order:
 1. **Hero** — positioning, short introduction, portrait, résumé action, and selected-work action.
 2. **Selected Work** — narrative case-study previews led by employer-scale systems work.
 3. **Experience** — a compact career progression from Visa through Northeastern, Flagstar Bank, and United Wholesale Mortgage.
-4. **Writing** — featured systems and research articles first, with personal book notes presented separately and more quietly.
-5. **About** — a concise personal story, education, focused technical strengths, and interests.
-6. **Contact** — email, LinkedIn, GitHub, résumé, and a direct invitation to connect.
+4. **Open Source** — a curated set of merged upstream contributions plus two substantial owned repositories.
+5. **Writing** — featured systems and research articles first, with personal book notes presented separately and more quietly.
+6. **About** — a concise personal story, education, focused technical strengths, and interests.
+7. **Contact** — email, LinkedIn, GitHub, résumé, and a direct invitation to connect.
 
 Education will no longer occupy primary navigation. It becomes part of About. Projects and articles receive dedicated, shareable routes.
 
@@ -91,6 +96,23 @@ The smaller archive includes:
 - Come Sell With Me
 - Secure File Sharing and Retrieval thesis
 - Smart Attendance System
+
+Only projects with a defensible engineering story appear on the homepage. The homepage repository shelf contains:
+
+- **Research-to-Repo** — a document-driven Codex and GitHub workflow for moving research ideas through design, implementation, review, and verification.
+- **EGOS-2k+** — an extension of Cornell's compact RISC-V operating system exploring processes, system calls, and kernel internals.
+
+The event-notification, marketplace, thesis, and attendance projects remain discoverable in the work archive. Networking assignments, tutorial applications, simple CRUD repositories, and dedicated bug-reproduction repositories are omitted from portfolio navigation.
+
+### Open-Source Contributions
+
+Open-source work is presented by upstream project rather than as an activity feed or a collection of forked repositories:
+
+1. **Model Context Protocol C# SDK** — the lead contribution group, covering merged work on JSON Schema 2020-12 compatibility, dynamic client registration, JSON-RPC error alignment, HTTP content semantics, and stateless capability negotiation.
+2. **gqlgen** — a merged WebSocket payload-read limit that closes an unbounded-message denial-of-service path while preserving existing behavior.
+3. **WireMock.Net** — merged mapping enable/disable controls and a scenario-state ordering fix for delayed responses.
+
+Each group contains a short problem-and-impact description and direct links to selected upstream pull requests. Contribution counts, star counts, language percentages, and oversized numerical badges are intentionally excluded. Forks such as `csharp-sdk`, `gqlgen`, and `WireMock.Net` are never labeled as owned projects; the portfolio links to the upstream pull requests instead.
 
 ### Writing
 
@@ -163,6 +185,7 @@ src/
     site.ts
     experience.ts
     education.ts
+    openSource.ts
   components/
   layouts/
   pages/
@@ -172,6 +195,7 @@ public/
 - Each case study and article is a Markdown file with validated frontmatter.
 - `site.ts` holds identity, homepage copy, résumé path, social links, and contact information.
 - `experience.ts` and `education.ts` hold structured chronological data.
+- `openSource.ts` holds reviewed upstream contribution groups and the two selected owned repositories. Entries are explicit rather than fetched live from GitHub, keeping the site fast, deterministic, and easy to edit.
 - Astro layouts generate consistent metadata, navigation, footer, and article shells.
 - Reusable components isolate hero, case-study preview, experience entry, writing card, about, contact, and motion-reveal behavior.
 - Client-side JavaScript is limited to features that require interaction. CSS handles simple hover and entrance transitions.
@@ -220,7 +244,7 @@ Primary routes:
 - `/writing/[slug]/` — individual article
 - `/404.html` — custom not-found page
 
-Homepage content is assembled from `site.ts`, featured published case studies, selected writing, experience, and education data. Draft content never appears in production output.
+Homepage content is assembled from `site.ts`, featured published case studies, experience, reviewed open-source data, selected writing, and education data. Draft content never appears in production output.
 
 ## Error Handling and Resilience
 
@@ -274,6 +298,7 @@ Before deployment, the implementation must pass:
 - Reduced-motion review
 - Responsive review at phone, tablet, laptop, and wide desktop sizes
 - Image, résumé, GitHub, LinkedIn, and email-link verification
+- Verification that every displayed open-source pull request is merged upstream and every repository link is public
 - Metadata and social-preview verification
 - Browser console review for errors
 - Lighthouse-sensitive accessibility and performance review
@@ -282,6 +307,9 @@ Before deployment, the implementation must pass:
 
 - A recruiter can identify Jayaraman's positioning, current level, and primary strengths from the first viewport.
 - The homepage presents selected work before a broad technology inventory.
+- The homepage places Open Source after Experience and before Writing.
+- Open Source groups contributions by upstream project and links only to reviewed public pull requests.
+- Research-to-Repo and EGOS-2k+ appear as selected owned repositories; coursework, tutorials, repro apps, and forks do not appear as projects.
 - Four approved engineering stories are available with consistent narrative structure.
 - Employer work contains only public, non-confidential detail.
 - Experience, education, contact details, résumé, and external links are accurate and easy to update.
