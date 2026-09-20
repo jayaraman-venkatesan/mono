@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jayaraman-venkatesan.github.io/sitemap-index.xml

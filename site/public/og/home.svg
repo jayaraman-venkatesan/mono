@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title description">
+  <title id="title">Jayaraman Venkatesan — Systems and Product</title>
+  <desc id="description">Social preview for Jayaraman Venkatesan's engineering portfolio.</desc>
+  <rect width="1200" height="630" fill="#f5f1e9" />
+  <circle cx="1060" cy="570" r="260" fill="none" stroke="#9f3f2b" stroke-width="72" />
+  <circle cx="1020" cy="510" r="116" fill="none" stroke="#18221d" stroke-width="2" />
+  <text x="84" y="112" fill="#9f3f2b" font-family="Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="4">SYSTEMS + PRODUCT</text>
+  <text x="84" y="225" fill="#18221d" font-family="Georgia, serif" font-size="66">Jayaraman Venkatesan</text>
+  <text x="84" y="345" fill="#18221d" font-family="Georgia, serif" font-size="50">I engineer complex systems</text>
+  <text x="84" y="414" fill="#18221d" font-family="Georgia, serif" font-size="50">into clear outcomes.</text>
+  <rect x="84" y="494" width="164" height="9" rx="4.5" fill="#9f3f2b" />
+</svg>

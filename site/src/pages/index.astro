@@ -1,17 +1,16 @@
 ---
-import "@/styles/global.css";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { site } from "@/data/site";
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
-    <title>Jayaraman Venkatesan — Software Engineer</title>
-  </head>
-  <body>
-    <main>
-      <h1>Jayaraman Venkatesan</h1>
-    </main>
-  </body>
-</html>
+<BaseLayout title={site.title} description={site.description}>
+  <section class="section hero-placeholder">
+    <p class="eyebrow">{site.eyebrow}</p>
+    <h1>{site.headline}</h1>
+    <p class="lede">{site.introduction}</p>
+    <div class="actions">
+      <a class="button button--primary" href="#work">Explore selected work</a>
+      <a class="button" href={site.resume}>View résumé</a>
+    </div>
+  </section>
+</BaseLayout>
