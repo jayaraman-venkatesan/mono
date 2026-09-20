@@ -35,3 +35,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .superpowers/
+
+# Astro and test output
+/.astro/
+/dist/
+/test-results/
+/playwright-report/
