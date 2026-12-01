@@ -1,0 +1,15 @@
+[extend]
+useDefault = true
+
+# scan.py gives the objects no file names, so these rules, which gitleaks limits to a name, apply to every object.
+[[rules]]
+id = "freemius-secret-key"
+path = "."
+
+[[rules]]
+id = "kubernetes-secret-yaml"
+path = "."
+
+[[rules]]
+id = "nuget-config-password"
+path = "."

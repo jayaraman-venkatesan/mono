@@ -53,7 +53,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - run: tools/install-gitleaks.sh
-      - run: tools/scan.sh . "$BASE"
+      - run: python3 tools/scan.py . "$BASE"
 
   mise:
     needs: select

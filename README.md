@@ -36,6 +36,8 @@ Each project keeps its own build. The root has no workspace or lockfile. [The ar
 tools/import.sh <owner>/<repo> projects/<id> <default-branch>
 ```
 
-The script rewrites the full history into the folder and merges it into the current branch. It stops when gitleaks finds a secret anywhere in the source history. A second run changes nothing.
+The script rewrites the full history into the folder and merges it into the current branch. It stops when the secret scan finds anything in the source history. To accept a reviewed false positive, commit the `object:rule:line` that the scan prints to `tools/accepted-findings.txt`.
+
+A second run changes nothing. When the source has new commits, a run merges them. When they conflict with local changes, resolve the conflict and commit, and then run the script again.
 
 Merge the import pull request with **Create a merge commit**.
