@@ -1,2 +1,2 @@
 [tasks.check]
-run = "echo ok"
+run = "exit 1"
