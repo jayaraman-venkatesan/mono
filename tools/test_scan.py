@@ -208,6 +208,38 @@ class ContentTest(ScanCase):
             with self.subTest(codec, mark=mark):
                 self.assert_leak_found({"a.ps1": mark + ("中" + LEAK).encode(codec)})
 
+    def test_a_password_in_a_url(self):
+        password = FAKE_TOKEN[4:24]
+        # Split so that scanning this repository does not flag its own tests.
+        at = "@"
+        urls = [f"mongodb+srv://admin:{password}{at}cluster0.ab1cd.mongodb.net/app",
+                f"postgres://app:{password}{at}db.example.com:5432/app",
+                f"redis://:{password}{at}cache.example.com:6379",
+                f"https://u:{password}{at}git.example.com/x.git"]
+        for number, url in enumerate(urls):
+            with self.subTest(url.partition(":")[0]):
+                repo = Repo(self.tmp / f"url{number}")
+                repo.commit("leak", {"config.js": f"connect('{url}')\n"})
+                done = self.assert_found(repo=repo, rule="url-password")
+                self.assertNotIn(password, done.stdout + done.stderr)
+
+    def test_a_placeholder_or_local_url_is_not_a_password(self):
+        at = "@"
+        self.repo.commit("docs", {"a.md": "\n".join([
+            f"postgres://user:password{at}db.example.com/app",
+            f"postgres://app:${{DB_PASSWORD}}{at}db.example.com/app",
+            f"postgres://app:<password>{at}db.example.com/app",
+            f"postgres://app:{FAKE_TOKEN[4:24]}{at}localhost:5432/app",
+            f"postgres://app:{FAKE_TOKEN[4:24]}{at}127.0.0.1:5432/app",
+            f"nats://u:{FAKE_TOKEN[4:24]}{at}[::1]:4222",
+            "https://example.com:8443/a", f"https://example.com/{at}scope/pkg", ""])})
+        self.assert_clean()
+
+    def test_text_after_a_misaligned_byte_in_utf_16(self):
+        self.repo.commit("leak", {"log.txt": b"\xff\xfe" + "start\r\n".encode("utf-16-le") + b"\n"
+                                  + LEAK.encode("utf-16-le")})
+        self.assert_found()
+
     def test_a_byte_order_mark_does_not_hide_plain_text(self):
         self.assert_leak_found({"a.txt": b"\xff\xfe" + LEAK.encode()})
 

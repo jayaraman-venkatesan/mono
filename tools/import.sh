@@ -127,10 +127,10 @@ undo() {
   git merge --abort
   die "$1, so nothing was imported"
 }
-# Rename detection would apply this project's changes to a similar file in another project. Git 2.39 turns it off
+# A hook could change the imported files. Rename detection would apply this project's changes to a similar file in another project. Git 2.39 turns it off
 # for the recursive strategy only.
 conflict=
-git merge -q --no-commit --no-ff --no-log -s recursive -X no-renames --allow-unrelated-histories "$tip" \
+git -c core.hooksPath=/dev/null merge -q --no-commit --no-ff --no-log -s recursive -X no-renames --allow-unrelated-histories "$tip" \
   -m "chore($(git rev-parse --abbrev-ref HEAD)): import $REPO@$source_sha into $prefix" \
   -m "Import-Repo: $REPO
 Import-Prefix: $prefix
@@ -149,5 +149,5 @@ if [ -n "$conflict" ]; then
 $(git diff --name-only --diff-filter=U)
 Resolve them, git add them and run git commit --no-edit, or run git merge --abort. Then run import.sh again."
 fi
-git commit -q --no-edit || undo "git commit failed"
+git -c core.hooksPath=/dev/null commit -q --no-edit || undo "git commit failed"
 fetch_branches

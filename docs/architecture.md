@@ -96,6 +96,7 @@ Tags stay in the source repository. Two projects can both have `v1.0.0`.
 - A secret scan passes on the full source history before any push, because GitHub keeps `refs/pull/*` after a branch is deleted. [Secret scan](#secret-scan) describes it.
 - `import.sh` reads your git settings to clone the source and to name the committer, and for nothing else. It also ignores replace refs.
 - The import merge records itself in four trailers: `Import-Repo`, `Import-Prefix`, `Import-Source` (the source commit), and `Import-Tip` (the rewritten commit). An update needs the last record of the folder to name the same repository, and its `Import-Tip` to be an ancestor of the new tip. `import.sh` refuses a source with a rewritten history, another repository, and a folder that was imported and then removed. Those need a decision by hand.
+- The importer runs no Git hooks. It does not detect a reverted update: Git treats the reverted commits as merged, so revert the revert instead of importing again.
 - `import.sh` refuses a shallow source and a commit with an `encoding` header, because rewriting would change the text of that commit.
 - The merge runs without rename detection, and `import.sh` aborts it when it would change a file outside the folder. It uses the `recursive` strategy, because `ort` in Git 2.39 ignores `no-renames` (measured). A refused import changes no file and no ref. A conflict inside the folder stays open for you to resolve.
 - Import PRs use **Create a merge commit**. A squash would destroy the history.
@@ -105,13 +106,14 @@ Tags stay in the source repository. Two projects can both have `v1.0.0`.
 
 `tools/scan.py <repo> [base]` scans objects and not diffs, because a diff can leave content out. Git lists what `base..HEAD` adds, or what any ref reaches when the base is missing or unknown. `scan.py` writes every blob, commit message, and tag message to a private directory under its object id, and gitleaks scans that directory once. Apart from `tools/accepted-findings.txt` here, no setting, attribute, file name, comment or file can allow a finding. `scan.py` refuses a shallow repository. It fails when Git fails, or when gitleaks reports a byte count that differs from the count that `scan.py` wrote.
 
-gitleaks 8.30.1 needs four workarounds (measured):
+gitleaks 8.30.1 needs five workarounds (measured):
 
 | gitleaks behavior | `scan.py` |
 |---|---|
 | Skips a file that starts like a document, an archive or a program. 33 of 40 tested signatures hid a secret. | Puts an image signature first. None of the 40 hides one. |
 | Cuts a file without blank lines at 125,000 bytes, through a secret that lies there. | Cuts larger files into overlapping pieces that gitleaks reads whole. |
-| Does not read UTF-16 or UTF-32. | Adds a UTF-8 copy of a file that has a byte order mark, and a copy without NUL bytes of any other file that contains them. |
+| Does not read UTF-16 or UTF-32. | Adds a UTF-8 copy of a file that has a byte order mark, and a copy without NUL bytes of any file that contains them. |
+| Has no rule for a password in a URL. | Adds `url-password`, for hosts with a dot and outside 127.0.0.1. |
 | Limits five rules to file names. | Three rules apply to every object. `hashicorp-tf-password` applies to `.tf` and `.hcl` files. `scan.py` finds PKCS #12 key stores by content. |
 
 `tools/accepted-findings.txt` accepts a reviewed false positive. An entry is `object:rule:line`, as `scan.py` prints it. The object id of a file is its blob id. The object id of a message is a hash of its text that leaves out the repository in `owner/repo#12`. Neither changes when an import rewrites history, so one entry covers the source and the import. Any edit to the file needs a new review.

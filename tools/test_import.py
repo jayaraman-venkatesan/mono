@@ -316,13 +316,22 @@ class ImportTest(ImportCase):
         self.assertEqual(self.mono.lines("ls-tree", "--name-only", "HEAD", "projects/demo/"),
                          ["projects/demo/a.txt", "projects/demo/b.txt"])
 
-    def test_a_failing_hook_leaves_the_worktree_unchanged(self):
-        source = self.simple_source()
-        hook = self.mono.path / ".git/hooks/commit-msg"
+    def pre_commit(self, script):
+        hook = self.mono.path / ".git/hooks/pre-commit"
         hook.parent.mkdir(exist_ok=True)
-        hook.write_text("#!/bin/sh\nexit 1\n")
+        hook.write_text("#!/bin/sh\nfor f in $(git diff --cached --name-only); do echo fixed >> \"$f\"; done\n" + script)
         hook.chmod(0o755)
-        self.assert_refused(source)
+
+    def test_a_hook_cannot_change_what_is_imported(self):
+        for number, script in enumerate(["exit 1\n", "git add -A\n"]):
+            with self.subTest(script):
+                self.pre_commit(script)
+                source = Repo(self.tmp / f"hooked{number}")
+                source.commit("first", {"a.txt": "source\n"})
+                prefix = f"projects/hooked{number}"
+                self.assertEqual(self.run_import(source, prefix).returncode, 0)
+                self.assertEqual(self.mono.git("rev-parse", f"HEAD:{prefix}"), source.git("rev-parse", "HEAD^{tree}"))
+                self.assertEqual(self.mono.git("status", "--porcelain"), "")
 
     def test_refuses_a_shallow_source(self):
         source = self.simple_source()

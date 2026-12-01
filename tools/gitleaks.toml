@@ -13,3 +13,18 @@ path = "."
 [[rules]]
 id = "nuget-config-password"
 path = "."
+
+# The default rules know no password in a URL. A host without a dot is local.
+[[rules]]
+id = "url-password"
+description = "Password in a URL"
+regex = '''(?i)\b[a-z][a-z0-9+.-]{1,20}://[^\s:/@'"`<>{}]*:([^\s@/'"`<>{}]{6,200})@[a-z0-9_-]+(?:\.[a-z0-9_-]+)+'''
+secretGroup = 1
+keywords = ["://"]
+
+[[rules.allowlists]]
+regexes = ['''(?i)^(?:\$.*|\*+|x+|\.+|password|passwd|your[-_]?password|secret|changeme|example)$''']
+
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = ['''@127\.0\.0\.1$''']

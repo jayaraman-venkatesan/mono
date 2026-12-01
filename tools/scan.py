@@ -77,7 +77,8 @@ def readings(data: bytes) -> Iterator[bytes]:
     for mark, codec in ENCODINGS:
         if data.startswith(mark):
             yield data[len(mark):].decode(codec, "replace").encode()
-            return
+            break
+    # A stray byte can misalign the rest of a decoded file, so this reading is not an alternative to decoding.
     if b"\0" in data:
         yield data.replace(b"\0", b"")
 
