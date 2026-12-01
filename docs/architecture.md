@@ -112,7 +112,7 @@ gitleaks 8.30.1 needs five workarounds (measured):
 |---|---|
 | Skips a file that starts like a document, an archive or a program. 33 of 40 tested signatures hid a secret. | Puts an image signature first. None of the 40 hides one. |
 | Cuts a file without blank lines at 125,000 bytes, through a secret that lies there. | Cuts larger files into overlapping pieces that gitleaks reads whole. |
-| Does not read UTF-16 or UTF-32. | Adds a UTF-8 copy of a file that has a byte order mark, and a copy without NUL bytes of any file that contains them. |
+| Does not read UTF-16 or UTF-32. | Adds UTF-8 copies of a file that has a byte order mark, one for each byte alignment, and a copy without NUL bytes of any other file that contains them. |
 | Has no rule for a password in a URL. | Adds `url-password`, for hosts with a dot and outside 127.0.0.1. |
 | Limits five rules to file names. | Three rules apply to every object. `hashicorp-tf-password` applies to `.tf` and `.hcl` files. `scan.py` finds PKCS #12 key stores by content. |
 
