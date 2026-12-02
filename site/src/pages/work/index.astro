@@ -1,0 +1,27 @@
+---
+import { getCollection } from "astro:content";
+import CaseStudyCard from "@/components/CaseStudyCard.astro";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { getPublished } from "@/lib/content";
+
+const entries = getPublished(await getCollection("caseStudies"));
+---
+
+<BaseLayout
+  title="Engineering work"
+  description="Selected platform, product, research, and independent engineering work by Jayaraman Venkatesan."
+>
+  <section class="section archive">
+    <header class="archive__header">
+      <p class="eyebrow">Work</p>
+      <h1>Engineering work</h1>
+      <p class="lede">
+        Systems, products, and research presented as the problems they solve—not
+        just the technologies they use.
+      </p>
+    </header>
+    <div class="archive-grid">
+      {entries.map((entry) => <CaseStudyCard entry={entry} />)}
+    </div>
+  </section>
+</BaseLayout>

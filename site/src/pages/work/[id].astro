@@ -1,0 +1,41 @@
+---
+import { getCollection, render, type CollectionEntry } from "astro:content";
+import ContentLayout from "@/layouts/ContentLayout.astro";
+import { getPublished } from "@/lib/content";
+
+export async function getStaticPaths() {
+  const entries = getPublished(await getCollection("caseStudies"));
+  return entries.map((entry) => ({
+    params: { id: entry.id },
+    props: { entry },
+  }));
+}
+
+interface Props {
+  entry: CollectionEntry<"caseStudies">;
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const label = entry.data.category === "project" ? "Independent project" : "Engineering story";
+---
+
+<ContentLayout
+  title={entry.data.title}
+  summary={entry.data.summary}
+  eyebrow={label}
+  date={entry.data.publishedAt}
+  image={entry.data.image}
+>
+  <Content />
+  {(entry.data.repositoryUrl || entry.data.externalUrl) && (
+    <aside class="detail-links" aria-label="Project links">
+      {entry.data.repositoryUrl && (
+        <a class="button" href={entry.data.repositoryUrl} target="_blank" rel="noreferrer">View source ↗</a>
+      )}
+      {entry.data.externalUrl && (
+        <a class="button" href={entry.data.externalUrl} target="_blank" rel="noreferrer">Visit project ↗</a>
+      )}
+    </aside>
+  )}
+</ContentLayout>

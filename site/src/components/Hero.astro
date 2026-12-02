@@ -1,0 +1,33 @@
+---
+import { site } from "@/data/site";
+import Reveal from "@/components/Reveal.astro";
+---
+
+<section class="section hero" aria-labelledby="hero-title">
+  <Reveal class="hero__copy">
+    <div>
+      <p class="eyebrow">{site.eyebrow}</p>
+      <h1 id="hero-title">{site.headline}</h1>
+      <p class="lede">{site.introduction}</p>
+      <div class="actions">
+        <a class="button button--primary" href="#work">Explore selected work</a>
+        <a class="button" href={site.resume}>View résumé</a>
+      </div>
+    </div>
+  </Reveal>
+  <Reveal class="hero__portrait-wrap" delay={120}>
+    <div>
+      <div class="hero__portrait">
+        <img
+          src={site.portrait}
+          alt="Jayaraman Venkatesan"
+          width="1440"
+          height="1800"
+          loading="eager"
+          fetchpriority="high"
+        />
+      </div>
+      <p class="hero__location">Based in Detroit · Open to conversations</p>
+    </div>
+  </Reveal>
+</section>

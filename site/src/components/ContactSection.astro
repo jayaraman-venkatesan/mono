@@ -1,0 +1,24 @@
+---
+import { site } from "@/data/site";
+import Reveal from "@/components/Reveal.astro";
+
+const linkedIn = site.social.find((link) => link.label === "LinkedIn");
+const gitHub = site.social.find((link) => link.label === "GitHub");
+---
+
+<section class="contact-band" id="contact" aria-labelledby="contact-title">
+  <div class="container contact-band__inner">
+    <Reveal>
+      <div>
+        <p class="eyebrow">Contact</p>
+        <h2 id="contact-title">Let’s build something dependable.</h2>
+      </div>
+    </Reveal>
+    <div class="contact-links">
+      <a href={`mailto:${site.email}`}>Email ↗</a>
+      {linkedIn && <a href={linkedIn.href} target="_blank" rel="noreferrer">LinkedIn ↗</a>}
+      {gitHub && <a href={gitHub.href} target="_blank" rel="noreferrer">GitHub ↗</a>}
+      <a href={site.resume}>Résumé ↗</a>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,70 @@
+---
+import SectionHeading from "@/components/SectionHeading.astro";
+import Reveal from "@/components/Reveal.astro";
+import type { OpenSourceGroup, SelectedRepository } from "@/data/openSource";
+
+interface Props {
+  groups: OpenSourceGroup[];
+  repositories: SelectedRepository[];
+}
+
+const { groups, repositories } = Astro.props;
+---
+
+<section class="section" id="open-source" aria-labelledby="open-source-title">
+  <div class="open-source__intro">
+    <Reveal>
+      <SectionHeading
+        id="open-source-title"
+        eyebrow="Open source"
+        title="Useful changes, upstream"
+      />
+    </Reveal>
+    <p>
+      I contribute where protocol details, transport behavior, and developer
+      tooling meet—turning real failure modes and evolving standards into tested
+      changes for widely used projects.
+    </p>
+  </div>
+  <div class="open-source-grid">
+    {groups.map((group) => (
+      <article class:list={["open-source-card", group.featured && "open-source-card--featured"]}>
+        <p class="card-label">{group.owner}</p>
+        <h3>{group.project}</h3>
+        <p>{group.summary}</p>
+        <ul class="contribution-links">
+          {group.links.map((link) => (
+            <li>
+              <a href={link.href} target="_blank" rel="noreferrer">
+                {link.label} <span aria-hidden="true">↗</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </article>
+    ))}
+  </div>
+  <div class="repository-shelf">
+    <div class="repository-shelf__heading">
+      <span>Selected repositories</span>
+      <span>Purpose-built, not practice apps</span>
+    </div>
+    <div class="repository-grid">
+      {repositories.map((repository) => (
+        <article class="repository-item">
+          <div>
+            <h3>{repository.name}</h3>
+            <p>{repository.summary}</p>
+          </div>
+          <a
+            class="repository-item__link"
+            href={repository.href}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`View ${repository.name} on GitHub`}
+          >↗</a>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

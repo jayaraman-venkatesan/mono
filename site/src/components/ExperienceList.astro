@@ -1,0 +1,25 @@
+---
+import type { Experience } from "@/data/experience";
+
+interface Props {
+  items: Experience[];
+}
+
+const { items } = Astro.props;
+---
+
+<ol class="experience-list">
+  {items.map((item) => (
+    <li class="experience-item">
+      <p class="experience-item__date">{item.start}—{item.end}</p>
+      <div>
+        <h3>{item.organization}</h3>
+        <p class="experience-item__role">{item.role} · {item.location}</p>
+        {item.highlights.slice(0, 2).map((highlight) => <p>{highlight}</p>)}
+        <ul class="tag-list" aria-label={`${item.organization} technologies`}>
+          {item.technologies.slice(0, 6).map((technology) => <li>{technology}</li>)}
+        </ul>
+      </div>
+    </li>
+  ))}
+</ol>
