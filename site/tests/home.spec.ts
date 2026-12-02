@@ -44,7 +44,6 @@ test("shows reviewed upstream work without an activity dashboard", async ({ page
   await expect(section.getByText("Model Context Protocol C# SDK")).toBeVisible();
   await expect(section.getByText("gqlgen", { exact: true })).toBeVisible();
   await expect(section.getByText("WireMock.Net", { exact: true })).toBeVisible();
-  await expect(section.getByText("Research-to-Repo", { exact: true })).toBeVisible();
   await expect(section.getByText("EGOS-2k+", { exact: true })).toBeVisible();
   await expect(
     section.locator(

@@ -71,12 +71,6 @@ export const openSourceGroups: OpenSourceGroup[] = [
 
 export const selectedRepositories: SelectedRepository[] = [
   {
-    name: "Research-to-Repo",
-    summary:
-      "A document-driven Codex and GitHub workflow that turns research into reviewed, verified portfolio projects.",
-    href: "https://github.com/jayaraman-venkatesan/research-to-repo",
-  },
-  {
     name: "EGOS-2k+",
     summary:
       "An extension of Cornell's compact RISC-V operating system exploring processes, system calls, and kernel internals.",
