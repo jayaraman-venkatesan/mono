@@ -1,0 +1,2 @@
+# Reviewed false positives, one object:rule:line from scan.py on each line. The object id stays the same when an
+# import rewrites history, so one entry covers the source and the imported copy.
