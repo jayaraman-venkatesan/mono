@@ -1,82 +1,41 @@
 ---
-import { getCollection } from "astro:content";
-import AboutSection from "@/components/AboutSection.astro";
-import CaseStudyCard from "@/components/CaseStudyCard.astro";
-import ContactSection from "@/components/ContactSection.astro";
 import ExperienceList from "@/components/ExperienceList.astro";
 import Hero from "@/components/Hero.astro";
-import OpenSourceSection from "@/components/OpenSourceSection.astro";
-import Reveal from "@/components/Reveal.astro";
-import SectionHeading from "@/components/SectionHeading.astro";
-import WritingCard from "@/components/WritingCard.astro";
+import IsolationDemo from "@/components/IsolationDemo.astro";
+import SystemsMap from "@/components/SystemsMap.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { education } from "@/data/education";
 import { experience } from "@/data/experience";
-import { openSourceGroups, selectedRepositories } from "@/data/openSource";
 import { site } from "@/data/site";
-import { getFeatured } from "@/lib/content";
-
-const featuredWork = getFeatured(await getCollection("caseStudies"));
-const featuredWriting = getFeatured(await getCollection("writing"));
+import "@/styles/home.css";
 ---
 
 <BaseLayout title={site.title} description={site.description}>
   <Hero />
-  <section class="section" id="work" aria-labelledby="work-title">
-    <Reveal>
-      <SectionHeading
-        id="work-title"
-        eyebrow="Selected work"
-        title="Systems that earned their complexity"
-      />
-    </Reveal>
-    <div class="work-grid">
-      {featuredWork.map((entry, index) => (
-        <Reveal
-          class={index === 0 ? "work-card-reveal work-card-reveal--featured" : "work-card-reveal"}
-          delay={index * 80}
-        >
-          <CaseStudyCard entry={entry} featured={index === 0} />
-        </Reveal>
-      ))}
-    </div>
-    <a class="text-link section-link" href="/work/">View all engineering work →</a>
-  </section>
-  <section class="section experience" id="experience" aria-labelledby="experience-title">
-    <div class="experience__intro">
-      <Reveal>
-        <SectionHeading
-          id="experience-title"
-          eyebrow="Experience"
-          title="A career across platforms, products, and research"
-        />
-      </Reveal>
-      <p>
-        From global payments at Visa to research at Northeastern and enterprise
-        platforms in Michigan.
-      </p>
-      <a class="text-link" href={site.resume}>Download résumé ↗</a>
+  <SystemsMap />
+  <IsolationDemo />
+  <section class="wrap block" id="experience" aria-labelledby="xp-title">
+    <div class="block-head">
+      <h2 id="xp-title">Experience</h2>
+      <p>Employer work has no public code. Figures are from my résumé.</p>
     </div>
     <ExperienceList items={experience} />
   </section>
-  <OpenSourceSection groups={openSourceGroups} repositories={selectedRepositories} />
-  <section class="section" id="writing" aria-labelledby="writing-title">
-    <Reveal>
-      <SectionHeading
-        id="writing-title"
-        eyebrow="Writing"
-        title="Notes from building and learning"
-      />
-    </Reveal>
-    <div class="writing-grid">
-      {featuredWriting.map((entry, index) => (
-        <Reveal delay={index * 80}>
-          <WritingCard entry={entry} featured={index === 0} />
-        </Reveal>
-      ))}
+  <section class="wrap block" id="education" aria-labelledby="edu-title">
+    <div class="block-head">
+      <h2 id="edu-title">Education</h2>
     </div>
-    <a class="text-link section-link" href="/writing/">Read all writing →</a>
+    <ol class="xp">
+      {education.map((item) => (
+        <li>
+          <span class="d">{item.start} – {item.end}</span>
+          <div>
+            <h3 class="o">{item.school}</h3>
+            <p class="r">{item.location}</p>
+          </div>
+          <p class="h">{item.degree} · {item.distinction}</p>
+        </li>
+      ))}
+    </ol>
   </section>
-  <AboutSection education={education} />
-  <ContactSection />
 </BaseLayout>

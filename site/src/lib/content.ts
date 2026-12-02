@@ -2,7 +2,6 @@ type ContentEntry = {
   id: string;
   data: {
     draft: boolean;
-    featuredOrder?: number;
     publishedAt?: Date;
   };
 };
@@ -17,15 +16,7 @@ export function getPublished<T extends ContentEntry>(entries: T[]): T[] {
     );
 }
 
-export function getFeatured<T extends ContentEntry>(entries: T[]): T[] {
-  return entries
-    .filter(
-      (entry) =>
-        !entry.data.draft && typeof entry.data.featuredOrder === "number",
-    )
-    .sort(
-      (a, b) =>
-        (a.data.featuredOrder ?? Number.MAX_SAFE_INTEGER) -
-        (b.data.featuredOrder ?? Number.MAX_SAFE_INTEGER),
-    );
+export function caseStudyEyebrow(data: { company?: string; dateRange?: string }): string {
+  if (!data.company) return "Independent project";
+  return [data.company, data.dateRange].filter(Boolean).join(" · ");
 }

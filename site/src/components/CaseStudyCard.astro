@@ -1,38 +1,21 @@
 ---
 import type { CollectionEntry } from "astro:content";
+import { caseStudyEyebrow } from "@/lib/content";
 
 interface Props {
   entry: CollectionEntry<"caseStudies">;
-  featured?: boolean;
 }
 
-const { entry, featured = false } = Astro.props;
-const label = entry.id === "payment-platform"
-  ? "Payment infrastructure"
-  : entry.data.category === "platform"
-    ? "Platform engineering"
-    : entry.data.category === "product"
-      ? "Research + full stack"
-      : entry.data.category === "research"
-        ? "Systems research"
-        : "Independent project";
+const { entry } = Astro.props;
 ---
 
-<article class:list={["case-study-card", featured && "case-study-card--featured"]}>
-  {featured && (
-    <div class="case-study-card__art" aria-hidden="true">
-      <span>Platform engineering</span>
-      <strong>One payment layer.<br />Room to change underneath.</strong>
-    </div>
-  )}
-  <div class="case-study-card__body">
-    <p class="card-label">{label}</p>
-    <h3><a href={`/work/${entry.id}/`}>{entry.data.title}</a></h3>
+<article class="entry">
+  <p class="entry-meta">{caseStudyEyebrow(entry.data)}</p>
+  <div>
+    <h2><a href={`/work/${entry.id}/`}>{entry.data.title}</a></h2>
     <p>{entry.data.summary}</p>
-    {featured && <p class="evidence">{entry.data.outcome}</p>}
-    <ul class="tag-list" aria-label="Technologies">
+    <ul class="tags" aria-label="Technologies">
       {entry.data.technologies.map((technology) => <li>{technology}</li>)}
     </ul>
-    <a class="text-link" href={`/work/${entry.id}/`}>Read the engineering story <span aria-hidden="true">→</span></a>
   </div>
 </article>

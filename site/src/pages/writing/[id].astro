@@ -30,7 +30,7 @@ const label = entry.data.category === "personal-note" ? "Personal note" : "Techn
   <Content />
   {entry.data.externalUrl && (
     <aside class="detail-links" aria-label="Related link">
-      <a class="button" href={entry.data.externalUrl} target="_blank" rel="noreferrer">Related link ↗</a>
+      <a class="button" href={entry.data.externalUrl}>Related link</a>
     </aside>
   )}
 </ContentLayout>

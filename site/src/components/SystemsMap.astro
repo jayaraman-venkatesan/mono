@@ -1,0 +1,159 @@
+---
+import { getCollection } from "astro:content";
+import { caseStudyHref, defaultProject, hasPublicEvidence, layers, projects, type Project } from "@/data/projects";
+
+const titles = new Map((await getCollection("caseStudies")).map((entry) => [entry.id, entry.data.title]));
+const studyTitle = (id: string) => {
+  const title = titles.get(id);
+  if (!title) throw new Error(`projects.ts names a case study that does not exist: ${id}`);
+  return title;
+};
+
+const NP = projects.length;
+const NL = layers.length;
+const indexes = (p: Project) => layers.flatMap((l, i) => (p.layers.includes(l.id) ? [i] : []));
+const layerNames = (p: Project) => indexes(p).map((i) => layers[i].name);
+// Each cell carries its desktop (projects as columns) and mobile (projects as rows) grid position.
+const at = (dc: string | number, dr: string | number, mc: string | number, mr: string | number) =>
+  `--dc:${dc};--dr:${dr};--mc:${mc};--mr:${mr}`;
+const owner = (p: Project) => ({ "data-p": p.id, "data-layers": p.layers.join(" ") });
+const isOn = (p: Project) => p.id === defaultProject;
+---
+
+<section class="wrap" id="map" aria-labelledby="map-title">
+  <div class="map-head">
+    <h2 id="map-title">Projects by layer</h2>
+    <div class="legend" aria-hidden="true">
+      <span><i class="f"></i>public evidence</span>
+      <span><i></i>private repo or employer work</span>
+    </div>
+  </div>
+
+  <div class="map" role="group" aria-label="Projects by the layers they touch" style={`--np:${NP};--nl:${NL}`} data-map>
+    <div style={at(1, 1, 1, 1)}></div>
+    {layers.map((l, i) => <div class="band" data-band={l.id} style={at(`2 / ${NP + 2}`, i + 2, i + 2, `2 / ${NP + 2}`)} />)}
+    {projects.map((p, j) => (
+      <div class:list={["col-hl", isOn(p) && "on"]} {...owner(p)} style={at(j + 2, `1 / ${NL + 2}`, `1 / ${NL + 2}`, j + 2)} />
+    ))}
+    {layers.map((l, i) => (
+      <button type="button" class="lh" data-layer={l.id} aria-label={l.name} aria-pressed="false" title={l.name} style={at(1, i + 2, i + 2, 1)}>
+        <span class="code">{l.code}</span><span class="full">{l.name}</span>
+      </button>
+    ))}
+    {projects.map((p, j) => (
+      <button
+        type="button"
+        class:list={["ph proj", isOn(p) && "on"]}
+        {...owner(p)}
+        aria-pressed={isOn(p) ? "true" : "false"}
+        aria-controls={`panel-${p.id}`}
+        aria-label={`${p.short}: ${layerNames(p).join(", ")}`}
+        style={at(j + 2, 1, 1, j + 2)}
+      >
+        <span>{p.short}</span>{p.lang && <small>{p.lang}</small>}
+      </button>
+    ))}
+    {projects.map((p, j) => {
+      const idx = indexes(p);
+      const lo = Math.min(...idx);
+      const hi = Math.max(...idx);
+      const span = `${lo + 2} / ${hi + 3}`;
+      return (
+        <>
+          {hi > lo && <div class:list={["rail proj", isOn(p) && "on"]} {...owner(p)} style={at(j + 2, span, span, j + 2)} />}
+          {idx.map((i) => (
+            <span
+              class:list={["dot proj", hasPublicEvidence(p) && "pub", isOn(p) && "on"]}
+              {...owner(p)}
+              title={`${p.short} · ${layers[i].name}`}
+              aria-hidden="true"
+              style={at(j + 2, i + 2, i + 2, j + 2)}
+            />
+          ))}
+        </>
+      );
+    })}
+  </div>
+
+  <div aria-live="polite">
+    {projects.map((p) => (
+      <article class="panel" id={`panel-${p.id}`} data-panel={p.id} hidden={!isOn(p)} aria-labelledby={`panel-${p.id}-title`}>
+        <div>
+          <p class="eyebrow">{layerNames(p).join(" · ")}</p>
+          <h3 id={`panel-${p.id}-title`}>{p.title}</h3>
+          <p class="meta">{p.meta}</p>
+          <p class="built">{p.built}</p>
+          <ul class="tags" aria-label="Technologies">
+            {p.tags.map((t) => <li>{t}</li>)}
+          </ul>
+        </div>
+        <div>
+          <p class="pane-t">Evidence</p>
+          <ul class="proofs">
+            {p.proofs.map((pr) => (
+              <li>
+                <span class:list={["k", pr.kind]}>{pr.kind === "study" ? "case study" : pr.kind}</span>
+                <div>
+                  {pr.kind === "study" ? (
+                    <a class="go" href={caseStudyHref(pr.caseStudy)}>Case study: {studyTitle(pr.caseStudy)}</a>
+                  ) : "href" in pr && pr.href ? (
+                    <a class="go" href={pr.href}>{pr.text}</a>
+                  ) : (
+                    <span>{pr.text}</span>
+                  )}
+                  {"note" in pr && pr.note && (
+                    <div class="note"><a href={pr.note.href}>{pr.note.text}</a></div>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </article>
+    ))}
+  </div>
+</section>
+
+<script>
+  const map = document.querySelector<HTMLElement>("[data-map]")!;
+  const owned = [...map.querySelectorAll<HTMLElement>("[data-p]")];
+  const layerButtons = [...map.querySelectorAll<HTMLButtonElement>("button[data-layer]")];
+  let pinned: string | null = null;
+
+  function select(id: string) {
+    owned.forEach((el) => el.classList.toggle("on", el.dataset.p === id));
+    map.querySelectorAll<HTMLElement>("button[data-p]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.p === id)));
+    document.querySelectorAll<HTMLElement>("[data-panel]").forEach((panel) => (panel.hidden = panel.dataset.panel !== id));
+  }
+
+  function highlight(layer: string | null) {
+    map.classList.toggle("lay", layer !== null);
+    map.querySelectorAll<HTMLElement>("[data-band]").forEach((b) => b.classList.toggle("hot", b.dataset.band === layer));
+    layerButtons.forEach((b) => b.classList.toggle("hot", b.dataset.layer === layer));
+    owned.forEach((el) => el.classList.toggle("dim", layer !== null && !el.dataset.layers!.split(" ").includes(layer)));
+  }
+
+  map.addEventListener("click", (event) => {
+    const target = (event.target as Element).closest<HTMLElement>("[data-layer], [data-p]");
+    if (!target) return;
+    if (target.dataset.layer) {
+      pinned = pinned === target.dataset.layer ? null : target.dataset.layer;
+      layerButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.layer === pinned)));
+      highlight(pinned);
+    } else {
+      pinned = null;
+      layerButtons.forEach((b) => b.setAttribute("aria-pressed", "false"));
+      highlight(null);
+      select(target.dataset.p!);
+    }
+  });
+
+  layerButtons.forEach((b) => {
+    const show = () => highlight(b.dataset.layer!);
+    const restore = () => highlight(pinned);
+    b.addEventListener("pointerenter", show);
+    b.addEventListener("focus", show);
+    b.addEventListener("pointerleave", restore);
+    b.addEventListener("blur", restore);
+  });
+</script>

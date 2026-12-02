@@ -1,5 +1,5 @@
 ---
-title: "Making enterprise authorization reusable"
+title: "An edge authentication gateway and authorization SDK"
 summary: "An edge authentication gateway, shared identity model, and reusable authorization SDK that removed repeated security logic from downstream services."
 draft: false
 publishedAt: 2026-09-18

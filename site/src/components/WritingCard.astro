@@ -3,22 +3,24 @@ import type { CollectionEntry } from "astro:content";
 
 interface Props {
   entry: CollectionEntry<"writing">;
-  featured?: boolean;
 }
 
-const { entry, featured = false } = Astro.props;
+const { entry } = Astro.props;
 const formattedDate = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
   month: "short",
 }).format(entry.data.publishedAt);
 ---
 
-<article class:list={["writing-card", featured && "writing-card--featured"]}>
-  <p class="card-label">{entry.data.category.replace("-", " ")}</p>
-  <h3><a href={`/writing/${entry.id}/`}>{entry.data.title}</a></h3>
-  <p>{entry.data.summary}</p>
-  <time datetime={entry.data.publishedAt.toISOString()}>{formattedDate}</time>
-  <ul class="tag-list" aria-label="Topics">
-    {entry.data.tags.slice(0, 3).map((tag) => <li>{tag}</li>)}
-  </ul>
+<article class="entry">
+  <p class="entry-meta">
+    <time datetime={entry.data.publishedAt.toISOString()}>{formattedDate}</time> · {entry.data.category.replace("-", " ")}
+  </p>
+  <div>
+    <h3><a href={`/writing/${entry.id}/`}>{entry.data.title}</a></h3>
+    <p>{entry.data.summary}</p>
+    <ul class="tags" aria-label="Topics">
+      {entry.data.tags.slice(0, 3).map((tag) => <li>{tag}</li>)}
+    </ul>
+  </div>
 </article>

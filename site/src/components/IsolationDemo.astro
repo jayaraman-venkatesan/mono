@@ -1,0 +1,196 @@
+---
+import { figures } from "@/data/figures";
+import { caseStudyHref } from "@/data/projects";
+---
+
+<section class="wrap block" id="isolation" aria-labelledby="iso-title">
+  <div class="block-head">
+    <div>
+      <p class="eyebrow">Layer · Databases</p>
+      <h2 id="iso-title">Is this history serializable?</h2>
+    </div>
+    <p>
+      A transaction history is serializable when its dependency graph has no cycle. Two histories, one operation per
+      step. Edges are computed from the history as it runs. Each cycle is classified with Adya's phenomena and checked
+      against three isolation levels.
+    </p>
+  </div>
+
+  <div class="demo" id="demo">
+    <div class="controls">
+      <span><span class="ctl-label">History</span>
+        <span class="seg" id="seg-h" role="group" aria-label="History">
+          <button type="button" data-h="lost" aria-pressed="true">Lost update</button><button type="button" data-h="skew" aria-pressed="false">Write skew</button>
+        </span>
+      </span>
+      <span><span class="ctl-label">Check against</span>
+        <span class="seg" id="seg-m" role="group" aria-label="Consistency model">
+          <button type="button" data-m="rc" aria-pressed="false">Read committed</button><button type="button" data-m="si" aria-pressed="false">Snapshot isolation</button><button type="button" data-m="ser" aria-pressed="true">Serializable</button>
+        </span>
+      </span>
+      <span class="stepper">
+        <button type="button" id="b-reset" aria-label="Reset to start">Reset</button>
+        <button type="button" id="b-back" aria-label="Previous step">Back</button>
+        <span class="count" id="count" aria-live="polite"></span>
+        <button type="button" id="b-step" class="primary">Step</button>
+        <button type="button" id="b-play">Play</button>
+      </span>
+    </div>
+    <div class="setup" id="setup"></div>
+    <div class="stage">
+      <div>
+        <p class="pane-t">History</p>
+        <table class="hist">
+          <thead><tr><th scope="col">#</th><th scope="col">T1</th><th scope="col">T2</th></tr></thead>
+          <tbody id="hist"></tbody>
+        </table>
+      </div>
+      <div class="graph">
+        <p class="pane-t">Dependency graph</p>
+        <svg viewBox="0 0 340 210" role="img" aria-labelledby="svg-desc">
+          <desc id="svg-desc">Directed serialization graph between transactions T1 and T2.</desc>
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"></path></marker>
+            <marker id="arr-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"></path></marker>
+          </defs>
+          <g id="edges"></g>
+          <g class="node"><circle cx="80" cy="105" r="27"></circle><text x="80" y="105">T1</text></g>
+          <g class="node"><circle cx="260" cy="105" r="27"></circle><text x="260" y="105">T2</text></g>
+        </svg>
+        <p class="explain" id="explain"></p>
+      </div>
+      <div>
+        <p class="pane-t">Database</p>
+        <table class="kv"><tbody id="kv"></tbody></table>
+        <div class="inv" id="inv"></div>
+      </div>
+    </div>
+    <div class="verdict">
+      <div class="v" id="verdict"></div>
+      <div class="matrix" id="matrix" role="group" aria-label="Verdict under each model"></div>
+    </div>
+  </div>
+  <p class="footnote">
+    Edges: <code>ww</code> means the second transaction overwrote the first one's version; <code>wr</code> means it read
+    that version; <code>rw</code> (anti-dependency) means the first read a version the second then replaced. Read
+    committed forbids G0 and G1; snapshot isolation also forbids G-single, a cycle with exactly one <code>rw</code> edge;
+    serializable forbids any cycle (G2). The snapshot-isolation check here is Adya's PL-2+ condition, which every
+    snapshot-isolated history meets; full PL-SI also orders transactions by start time, which changes neither verdict
+    here.
+  </p>
+
+  <div class="notes">
+    {figures.map((f) => (
+      <div>
+        <div class="num">{f.value}</div>
+        <h3>{f.label}</h3>
+        <p>
+          {f.text}{" "}
+          {f.caseStudy && <a href={caseStudyHref(f.caseStudy)}>Case study</a>}
+        </p>
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  import { histories, view, type HistoryId, type ModelId } from "@/lib/isolation";
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const button = (id: string) => $(id) as HTMLButtonElement;
+  const state = { h: "lost" as HistoryId, m: "ser" as ModelId, step: 0, timer: 0 };
+
+  function render() {
+    const v = view(state.h, state.m, state.step);
+    $("setup").innerHTML = v.setup;
+    $("count").textContent = v.count;
+    button("b-back").disabled = button("b-reset").disabled = state.step === 0;
+    button("b-step").disabled = v.done;
+    $("b-play").textContent = state.timer ? "Pause" : "Play";
+
+    $("hist").innerHTML = v.rows
+      .map((r, i) => {
+        const chip = `<span class="op${r.commit ? " c" : ""}${r.involved ? " inv" : ""}">${r.label}</span>`;
+        return `<tr class="${r.when}"><td class="n">${i + 1}</td><td>${r.tx === "T1" ? chip : ""}</td><td>${r.tx === "T2" ? chip : ""}</td></tr>`;
+      })
+      .join("");
+    $("edges").innerHTML = v.edges
+      .map(
+        (e) =>
+          `<g class="edge ${e.tone}"><path d="${e.d}" marker-end="url(#${e.tone === "cyc" ? "arr-c" : "arr"})"/>` +
+          `<rect class="lbg" x="${e.lx - 26}" y="${e.ly - 10}" width="52" height="18" rx="3"/>` +
+          `<text x="${e.lx}" y="${e.ly + 3}">${e.label}</text></g>`,
+      )
+      .join("");
+    $("explain").innerHTML = v.explain;
+    $("kv").innerHTML =
+      v.database.map((d) => `<tr><td>${d.key}</td><td>${d.value} <span class="sub">by ${d.by}</span></td></tr>`).join("") +
+      v.seen.map((s) => `<tr><td class="sub">${s.tx} sees</td><td class="sub">${s.text}</td></tr>`).join("");
+    $("inv").className = `inv ${v.invariant.state}`;
+    $("inv").innerHTML = `<span class="t">Invariant: ${v.invariant.name}</span>${v.invariant.text}`;
+    $("verdict").className = `v ${v.verdict.tone}`;
+    $("verdict").innerHTML = v.verdict.html;
+    $("matrix").innerHTML = v.matrix
+      .map((m) => `<span class="${m.state}${m.current ? " cur" : ""}">${m.name}${m.state === "pending" ? "" : `: ${m.state}`}</span>`)
+      .join("");
+    document.querySelectorAll<HTMLElement>("#seg-h button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.h === state.h)));
+    document.querySelectorAll<HTMLElement>("#seg-m button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.m === state.m)));
+  }
+
+  function stop() {
+    clearInterval(state.timer);
+    state.timer = 0;
+  }
+  function step(d: number) {
+    const n = histories[state.h].ops.length;
+    state.step = Math.max(0, Math.min(n, state.step + d));
+    if (state.step === n) stop();
+    render();
+  }
+
+  $("b-step").addEventListener("click", () => {
+    stop();
+    step(1);
+  });
+  $("b-back").addEventListener("click", () => {
+    stop();
+    step(-1);
+  });
+  $("b-reset").addEventListener("click", () => {
+    stop();
+    state.step = 0;
+    render();
+  });
+  $("b-play").addEventListener("click", () => {
+    if (state.timer) {
+      stop();
+      render();
+      return;
+    }
+    if (state.step === histories[state.h].ops.length) state.step = 0;
+    state.timer = window.setInterval(() => step(1), 1100);
+    step(1);
+  });
+  document.querySelectorAll<HTMLElement>("#seg-h button").forEach((b) =>
+    b.addEventListener("click", () => {
+      stop();
+      state.h = b.dataset.h as HistoryId;
+      state.step = 0;
+      render();
+    }),
+  );
+  document.querySelectorAll<HTMLElement>("#seg-m button").forEach((b) =>
+    b.addEventListener("click", () => {
+      state.m = b.dataset.m as ModelId;
+      render();
+    }),
+  );
+  $("demo").addEventListener("keydown", (e) => {
+    if ((e.target as Element).closest(".seg")) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    stop();
+    step(e.key === "ArrowRight" ? 1 : -1);
+  });
+  render();
+</script>

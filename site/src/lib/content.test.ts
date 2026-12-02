@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getFeatured, getPublished } from "./content";
+import { caseStudyEyebrow, getPublished } from "./content";
 
 const entries = [
   {
@@ -40,11 +40,15 @@ describe("content selectors", () => {
       "first",
     ]);
   });
+});
 
-  it("returns featured entries in explicit order", () => {
-    expect(getFeatured(entries).map((entry) => entry.id)).toEqual([
-      "first",
-      "second",
-    ]);
+describe("caseStudyEyebrow", () => {
+  it("names the employer and dates when there are some", () => {
+    expect(caseStudyEyebrow({ company: "Visa", dateRange: "2020–2022" })).toBe("Visa · 2020–2022");
+    expect(caseStudyEyebrow({ company: "Visa" })).toBe("Visa");
+  });
+
+  it("labels work with no employer as an independent project", () => {
+    expect(caseStudyEyebrow({})).toBe("Independent project");
   });
 });

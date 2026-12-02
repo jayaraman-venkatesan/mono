@@ -1,6 +1,6 @@
 ---
-title: "Building a payment platform with room to change"
-summary: "A provider-neutral payment service designed to keep daily operations dependable while preserving migration flexibility."
+title: "A provider-neutral payment service"
+summary: "A feature-flagged, provider-neutral payment service with Stripe behind the boundary, so callers do not depend on the payment provider."
 draft: false
 publishedAt: 2026-09-19
 featuredOrder: 1
