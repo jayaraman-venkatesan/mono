@@ -1,0 +1,8 @@
+kind = "native"
+title = "Memory footprint research"
+summary = "Finding and cutting the memory footprint of widely used libraries, with every cut proven by an A/B measurement."
+status = "active"
+publishedAt = 2026-12-01
+technologies = ["C#", ".NET", "PostgreSQL", "Kafka"]
+license = "MIT"
+ci = "none"
