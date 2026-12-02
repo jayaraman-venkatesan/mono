@@ -66,7 +66,8 @@ test("keeps metrics as supporting copy", async ({ page }) => {
 
 test("has no automatically detectable accessibility violations", async ({ page }) => {
   await page.goto("/");
-  await page.waitForTimeout(600);
+  await page.locator("[data-reveal]").last().scrollIntoViewIfNeeded();
+  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });
