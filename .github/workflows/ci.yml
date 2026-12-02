@@ -55,6 +55,26 @@ jobs:
       - run: tools/install-gitleaks.sh
       - run: python3 tools/scan.py . "$BASE"
 
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          working_directory: site
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:e2e
+      - run: npm run check:links
+
   mise:
     needs: select
     if: needs.select.outputs.mise != '[]'
@@ -76,7 +96,7 @@ jobs:
 
   gate:
     if: always()
-    needs: [select, tools, secrets, mise]
+    needs: [select, tools, secrets, site, mise]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

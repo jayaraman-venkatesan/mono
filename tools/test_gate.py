@@ -11,7 +11,7 @@ CI = TOOLS.parent / ".github" / "workflows" / "ci.yml"
 
 def needs(workflow=(), matrix=(), **results):
     """The `needs` context for a run that selected these projects. None removes a job."""
-    results = {"select": "success", "tools": "success", "secrets": "success",
+    results = {"select": "success", "tools": "success", "secrets": "success", "site": "success",
                "mise": "success" if matrix else "skipped"} | results
     context = {job.replace("_", "-"): {"result": result, "outputs": {}}
                for job, result in results.items() if result}
@@ -54,7 +54,7 @@ class GateTest(unittest.TestCase):
         self.assert_fails(needs(project_app="neutral"), "project-app", "neutral")
 
     def test_required_jobs_must_succeed(self):
-        for job in ["select", "tools", "secrets"]:
+        for job in ["select", "tools", "secrets", "site"]:
             for result in ["failure", "cancelled", "skipped", None]:
                 with self.subTest(job=job, result=result):
                     self.assert_fails(needs(**{job: result}), job, result or "absent")
