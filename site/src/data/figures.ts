@@ -12,8 +12,8 @@ export const figures: Figure[] = [
     text: "payment-witness-lab (pre-alpha) runs a naive read-modify-write against PostgreSQL. Over 10 seeds, ledger entries were lost and the final sum never matched the expected 300. Elle flagged 9 runs; on the tenth the checker ran out of memory, a caveat the write-up keeps.",
   },
   {
-    value: "55–60%",
-    label: "failed at Repeatable Read, nothing lost",
+    value: "54–61%",
+    label: "aborted at Repeatable Read and Serializable, nothing lost",
     text: "The same code at PostgreSQL's Repeatable Read (snapshot isolation) and Serializable fails more than half its transactions instead, mostly serialization failures, and conservation holds. That is the lost-update history: snapshot isolation refuses it, and the application has to retry.",
   },
   {
