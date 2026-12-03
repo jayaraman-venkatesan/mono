@@ -7,7 +7,7 @@ import json
 import os
 import sys
 
-REQUIRED = ("select", "tools", "secrets")
+REQUIRED = ("select", "tools", "secrets", "site")
 
 
 def problems(needs: dict) -> list[str]:

@@ -1,0 +1,16 @@
+---
+import { site } from "@/data/site";
+---
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="wordmark" href="/" aria-label={`${site.name}, home`}>Jayaraman.</a>
+    <nav aria-label="Primary">
+      <ul class="site-nav">
+        {site.nav.map((item) => (
+          <li><a href={item.href}>{item.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</header>

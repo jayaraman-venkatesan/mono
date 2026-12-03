@@ -1,0 +1,30 @@
+---
+import "@/styles/global.css";
+
+interface Props {
+  target: string;
+  label: string;
+}
+
+const { target, label } = Astro.props;
+const canonical = new URL(target, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta http-equiv="refresh" content={`0;url=${target}`} />
+    <link rel="canonical" href={canonical} />
+    <title>This page has moved — Jayaraman Venkatesan</title>
+  </head>
+  <body>
+    <main class="redirect-page">
+      <p class="eyebrow">Moved</p>
+      <h1>This page has moved</h1>
+      <p class="lede">{label}</p>
+      <a class="button button--primary" href={target}>Continue</a>
+    </main>
+  </body>
+</html>
