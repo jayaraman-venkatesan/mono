@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Orleans hosts run Server GC, so the soak does too. BenchmarkDotNet sets it per job. -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <!-- Picks Marten. Empty: the NuGet package below. A path to a Marten checkout: its src/Marten project. -->
+    <MartenSource Condition="'$(MartenSource)' == ''"></MartenSource>
+    <MartenPackageVersion>9.51.0</MartenPackageVersion>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(MartenSource)' == ''">
+    <PackageReference Include="Marten" Version="$(MartenPackageVersion)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(MartenSource)' != ''">
+    <ProjectReference Include="$(MartenSource)/src/Marten/Marten.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
+    <!-- Lets the benchmark host rebuild its child processes with the same Marten. -->
+    <AssemblyMetadata Include="MartenSource" Value="$(MartenSource)" />
+  </ItemGroup>
+
+</Project>
