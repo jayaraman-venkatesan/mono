@@ -1,0 +1,18 @@
+label: baseline-9.51.0
+started: 2026-12-03T04:17:28Z
+mode: full
+soak: 5 launches of 60 s
+harness commit: d3daa1967b33187c2105aa8e22aff6708303372d (uncommitted changes)
+marten: NuGet package (see versions.json)
+machine: Mac15,3, Apple M3, 8 cores, 8 GiB
+os: macOS 26.5.1 (25F80), Darwin 25.5.0 arm64
+load average: 4.46 5.01 8.50
+dotnet sdk: 10.0.201
+dotnet runtime: .NET 10.0.5
+docker: 28.3.2
+image pinned: postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+image id: sha256:952102c847d67f9a4237d6398f04f5bcfcdfb2c33cbdc3fbc3175fba22bd2bda
+image repo digests: postgres@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+server: PostgreSQL 17.12 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+container config: true postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73 port=54329 --memory 1g --cpus 2 --shm-size 256m -c shared_buffers=128MB -c max_connections=60 -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_wal_size=2GB -c checkpoint_timeout=30min
+finished: 2026-12-03T06:18:38Z

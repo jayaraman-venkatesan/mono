@@ -1,0 +1,10 @@
+{
+  "versions": {
+    "marten": "9.51.0+7045d09bb0afef1b4f34c4124e3c0852e8e7e03d",
+    "npgsql": "9.0.4+3b6c74c505c4dbc68a39b05e7440153b3bf511f4",
+    "runtime": ".NET 10.0.5",
+    "martenSource": null
+  },
+  "lines": 2921,
+  "sha256": "ed89ac1811c8e6916d22bdf47600b0afc6ba618af19b74a6db31df55586a9a70"
+}

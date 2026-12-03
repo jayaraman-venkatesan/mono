@@ -1,0 +1,3 @@
+# BenchmarkDotNet's own log and full reports: about 0.5 MB per quick run and 1.5 MB per full run,
+# different in every run. bench-launches.json holds the per-launch numbers that compare.py reads.
+raw/*/bench/
