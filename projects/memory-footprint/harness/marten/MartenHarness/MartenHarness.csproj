@@ -16,9 +16,21 @@
     <PackageReference Include="Marten" Version="$(MartenPackageVersion)" />
   </ItemGroup>
 
+  <!-- The Marten package bundles the JasperFx.Events source generator as an analyzer, and
+       Marten 9 cannot fold a projection without it. A ProjectReference does not flow that
+       analyzer, so reference the generator at the version the checkout pins. -->
+  <PropertyGroup Condition="'$(MartenSource)' != ''">
+    <ForkEventsGeneratorVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MartenSource)/Directory.Packages.props')), 'Include="JasperFx\.Events\.SourceGenerator" Version="([^"]+)"').Groups[1].Value)</ForkEventsGeneratorVersion>
+  </PropertyGroup>
+
   <ItemGroup Condition="'$(MartenSource)' != ''">
     <ProjectReference Include="$(MartenSource)/src/Marten/Marten.csproj" />
+    <PackageReference Include="JasperFx.Events.SourceGenerator" Version="$(ForkEventsGeneratorVersion)" PrivateAssets="all" />
   </ItemGroup>
+
+  <Target Name="RequireForkGeneratorVersion" BeforeTargets="CollectPackageReferences" Condition="'$(MartenSource)' != '' And '$(ForkEventsGeneratorVersion)' == ''">
+    <Error Text="$(MartenSource)/Directory.Packages.props pins no JasperFx.Events.SourceGenerator version." />
+  </Target>
 
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
