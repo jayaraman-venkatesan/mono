@@ -31,6 +31,15 @@ Each phase ends in a check. The next phase starts only after it passes.
 | 5 | librdkafka harness in `harness/kafka/`: a producer and consumer against a local broker, recording RSS, heaptrack native heap and .NET GC heap separately, at 1, 10 and 100 partitions. | Two baseline runs agree within the noise floor. |
 | 6 | Test the Kafka hypotheses in the order [the Kafka survey](kafka/README.md) gives, starting with the config-only ones, which need no fork. | Same proof standard as phase 3. |
 
+## Status
+
+| Phase | State |
+|---|---|
+| 0 | Open. Waiting on the platform's workload numbers. |
+| 1 | Done. The harness is in [harness/marten](../harness/marten/). A source build of unmodified v9.51.0 matches the package on all 17 benchmarks and records identical wire traffic ([results](../results/marten-9.51.0-baseline.md)). |
+| 2 | Allocations recorded. Allocation traces that name the allocating code are still to do. |
+| 3 to 6 | Not started. |
+
 ## Where formal methods fit
 
 "Optimized to the core" has no specification, so it cannot be proved. Formal methods check that a memory cut keeps behavior: append concurrency, async daemon progress, and buffer lifetime. [Section (e) of the Marten survey](marten.md#e-where-formal-methods-fit-and-where-they-do-not) lists each property and tool. Memory claims stay measured claims, with a run count, a spread and a named allocation site.
