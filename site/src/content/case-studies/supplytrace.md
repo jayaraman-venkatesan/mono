@@ -5,7 +5,7 @@ draft: false
 publishedAt: 2026-09-17
 featuredOrder: 3
 category: "product"
-company: "Northeastern University — Supply Chain Datahub"
+company: "Northeastern University, Supply Chain Datahub"
 dateRange: "2023–2024"
 technologies: ["React", "Django", "Python", "Airflow", "PostgreSQL", "Slurm"]
 context: "Investigators needed to connect evidence of forced labor with companies and shipments across complex global supply chains."

@@ -1,11 +1,11 @@
 ---
-title: "Testing whether databases keep their promises"
+title: "Deterministic isolation testing across database engines"
 summary: "Deterministic transaction testing used to validate Serializable and Snapshot Isolation behavior across database engines."
 draft: false
 publishedAt: 2026-09-16
 featuredOrder: 4
 category: "research"
-company: "Northeastern University — Systems Research Group"
+company: "Northeastern University, Systems Research Group"
 dateRange: "2023–2024"
 technologies: ["Java", "C#", "MySQL", "PostgreSQL", "MongoDB", "Dgraph"]
 context: "Database isolation guarantees can diverge from their documented behavior under carefully arranged concurrent transactions."

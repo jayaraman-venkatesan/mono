@@ -8,18 +8,20 @@ interface Props {
 const { items } = Astro.props;
 ---
 
-<ol class="experience-list">
+<ol class="xp">
   {items.map((item) => (
-    <li class="experience-item">
-      <p class="experience-item__date">{item.start}—{item.end}</p>
+    <li>
+      <span class="d">{item.roles.at(-1)!.start} – {item.roles[0].end}</span>
       <div>
-        <h3>{item.organization}</h3>
-        <p class="experience-item__role">{item.role} · {item.location}</p>
-        {item.highlights.slice(0, 2).map((highlight) => <p>{highlight}</p>)}
-        <ul class="tag-list" aria-label={`${item.organization} technologies`}>
-          {item.technologies.slice(0, 6).map((technology) => <li>{technology}</li>)}
-        </ul>
+        <h3 class="o">{item.organization}</h3>
+        {item.roles.map((role) => (
+          <p class="r">
+            {role.title}{item.roles.length > 1 && <span class="rd"> · {role.start} – {role.end}</span>}
+          </p>
+        ))}
+        <p class="r">{item.location}</p>
       </div>
+      <p class="h">{item.summary}</p>
     </li>
   ))}
 </ol>

@@ -13,21 +13,21 @@ const personal = entries.filter((entry) => entry.data.category === "personal-not
   title="Writing"
   description="Notes on engineering, systems research, algorithms, learning, and books by Jayaraman Venkatesan."
 >
-  <section class="section archive">
-    <header class="archive__header">
+  <section class="wrap page">
+    <header class="page-head">
       <p class="eyebrow">Writing</p>
       <h1>Writing</h1>
       <p class="lede">Notes on engineering, research, learning, and books.</p>
     </header>
-    <section aria-labelledby="technical-notes-title">
+    <section class="group" aria-labelledby="technical-notes-title">
       <h2 id="technical-notes-title">Technical notes</h2>
-      <div class="archive-grid archive-grid--writing">
+      <div class="entries">
         {technical.map((entry) => <WritingCard entry={entry} />)}
       </div>
     </section>
-    <section class="archive__group" aria-labelledby="personal-notes-title">
+    <section class="group" aria-labelledby="personal-notes-title">
       <h2 id="personal-notes-title">Personal notes</h2>
-      <div class="archive-grid archive-grid--writing">
+      <div class="entries">
         {personal.map((entry) => <WritingCard entry={entry} />)}
       </div>
     </section>

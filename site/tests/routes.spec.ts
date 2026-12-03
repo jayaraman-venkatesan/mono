@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 test("renders work and writing archives", async ({ page }) => {
   await page.goto("/work/");
@@ -13,13 +14,14 @@ test("renders work and writing archives", async ({ page }) => {
 });
 
 test("renders generated detail routes", async ({ page }) => {
-  await page.goto("/work/payment-platform/");
-  await expect(
-    page.getByRole("heading", {
-      level: 1,
-      name: "Building a payment platform with room to change",
-    }),
-  ).toBeVisible();
+  for (const [id, title] of [
+    ["payment-platform", "A provider-neutral payment service"],
+    ["enterprise-identity", "An edge authentication gateway and authorization SDK"],
+    ["database-resilience", "Deterministic isolation testing across database engines"],
+  ]) {
+    await page.goto(`/work/${id}/`);
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  }
 
   await page.goto("/writing/building-egos-2k-plus/");
   await expect(
@@ -32,7 +34,7 @@ test("renders generated detail routes", async ({ page }) => {
 
 for (const [legacy, target] of [
   ["/Blog/", "/writing/"],
-  ["/education/", "/#about"],
+  ["/education/", "/#education"],
   ["/work-experience/", "/#experience"],
   ["/academic-projects/", "/work/"],
 ]) {
@@ -59,7 +61,7 @@ test("renders a useful not-found page", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 1, name: "Page not found" }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "View selected work" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Case studies" })).toHaveAttribute("href", "/work/");
 });
 
 test("serves durable public assets", async ({ request }) => {
@@ -79,7 +81,7 @@ test("serves durable public assets", async ({ request }) => {
 test("uses unique canonical metadata", async ({ page }) => {
   await page.goto("/work/payment-platform/");
   await expect(page).toHaveTitle(
-    "Building a payment platform with room to change — Jayaraman Venkatesan",
+    "A provider-neutral payment service · Jayaraman Venkatesan",
   );
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
@@ -89,4 +91,35 @@ test("uses unique canonical metadata", async ({ page }) => {
     "content",
     /provider-neutral payment service/,
   );
+});
+
+const PAGES = [
+  "/work/",
+  "/work/payment-platform/",
+  "/work/supplytrace/",
+  "/writing/",
+  "/writing/building-egos-2k-plus/",
+  "/404.html",
+];
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`inner pages have no detectable accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    for (const path of PAGES) {
+      await page.goto(path);
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      expect(violations, path).toEqual([]);
+    }
+  });
+}
+
+test("inner pages have no horizontal scroll at 400px", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 900 });
+  for (const path of PAGES) {
+    await page.goto(path);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, path).toBe(0);
+  }
 });

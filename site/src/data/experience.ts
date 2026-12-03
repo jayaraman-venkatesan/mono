@@ -1,81 +1,50 @@
-export type Experience = {
-  organization: string;
-  role: string;
-  location: string;
+export type Role = {
+  title: string;
   start: string;
   end: string;
-  highlights: string[];
-  technologies: string[];
+};
+
+export type Experience = {
+  organization: string;
+  location: string;
+  // Newest first.
+  roles: Role[];
+  summary: string;
 };
 
 export const experience: Experience[] = [
   {
     organization: "United Wholesale Mortgage",
-    role: "Software Development Engineer III",
     location: "Pontiac, Michigan",
-    start: "September 2024",
-    end: "Present",
-    highlights: [
-      "Built payment, identity, authorization, event-driven, and service-modernization capabilities used across enterprise systems.",
-      "Improved reliability and delivery by standardizing shared platform patterns and containerized deployment.",
-    ],
-    technologies: [".NET", "C#", "Kubernetes", "Docker", "Cosmos DB", "Kafka"],
+    roles: [{ title: "Software Development Engineer III", start: "Sep 2024", end: "Present" }],
+    summary:
+      "Payment service behind a provider-neutral boundary (4–5K transactions a day, about $10M a month), an edge authentication gateway and authorization SDK, event-driven services on Kafka.",
   },
   {
     organization: "Flagstar Bank",
-    role: "Software Developer",
     location: "Troy, Michigan",
-    start: "May 2024",
-    end: "September 2024",
-    highlights: [
-      "Built an insights service for more than 20 AWS-hosted microservices.",
-      "Delivered loan-servicing product improvements for more than 1.3 million users.",
-    ],
-    technologies: ["Java", "Spring Boot", "Kafka", "React", "Redux", "AWS"],
+    roles: [{ title: "Software Developer", start: "May 2024", end: "Sep 2024" }],
+    summary:
+      "Insights service across more than 20 AWS-hosted microservices; loan-servicing features for more than 1.3 million users.",
   },
   {
     organization: "Northeastern University",
-    role: "Research Scientist — Supply Chain Datahub",
     location: "Boston, Massachusetts",
-    start: "August 2023",
-    end: "May 2024",
-    highlights: [
-      "Built full-stack and data-processing capabilities for SupplyTrace.",
-      "Processed shipment data for entity resolution and geospatial analysis.",
+    roles: [
+      { title: "Research Scientist, Supply Chain Datahub", start: "Aug 2023", end: "May 2024" },
+      { title: "Research Assistant, Systems Research Group", start: "May 2023", end: "May 2024" },
     ],
-    technologies: ["Python", "Django", "React", "Airflow", "Slurm", "PostgreSQL"],
-  },
-  {
-    organization: "Northeastern University",
-    role: "Research Assistant — Systems Research Group",
-    location: "Boston, Massachusetts",
-    start: "May 2023",
-    end: "May 2024",
-    highlights: [
-      "Developed deterministic database tests for isolation-level behavior across multiple database engines.",
-    ],
-    technologies: ["Java", "C#", "MySQL", "PostgreSQL", "MongoDB", "Dgraph"],
+    summary:
+      "Deterministic isolation-level testing across database engines; data processing for entity resolution and geospatial analysis of shipments.",
   },
   {
     organization: "Visa",
-    role: "Software Engineer — Engineering Apps and Analytics",
     location: "Bengaluru, India",
-    start: "May 2020",
-    end: "July 2022",
-    highlights: [
-      "Built real-time validation, reporting, certification, and large-scale data processing capabilities.",
+    roles: [
+      { title: "Software Engineer, Engineering Apps and Analytics", start: "May 2020", end: "Jul 2022" },
+      { title: "Software Engineer Intern", start: "May 2019", end: "Jul 2019" },
     ],
-    technologies: ["Java", "Spring", "Angular", "ActiveMQ", "HDFS", "SQL"],
-  },
-  {
-    organization: "Visa",
-    role: "Software Engineer Intern",
-    location: "Bengaluru, India",
-    start: "May 2019",
-    end: "July 2019",
-    highlights: [
-      "Evaluated recommendation approaches and developed personalized internal job suggestions.",
-    ],
-    technologies: ["Java", "Angular", "Apache Mahout", "AEM"],
+    summary:
+      "Real-time validation, reporting and certification tooling, and large-scale data processing on Java, Spring and HDFS.",
   },
 ];

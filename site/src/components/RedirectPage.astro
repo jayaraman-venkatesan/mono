@@ -14,17 +14,20 @@ const canonical = new URL(target, Astro.site);
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <meta http-equiv="refresh" content={`0;url=${target}`} />
     <link rel="canonical" href={canonical} />
-    <title>This page has moved — Jayaraman Venkatesan</title>
+    <title>This page has moved · Jayaraman Venkatesan</title>
   </head>
   <body>
-    <main class="redirect-page">
-      <p class="eyebrow">Moved</p>
-      <h1>This page has moved</h1>
-      <p class="lede">{label}</p>
-      <a class="button button--primary" href={target}>Continue</a>
+    <main class="wrap page">
+      <header class="page-head">
+        <p class="eyebrow">Moved</p>
+        <h1>This page has moved</h1>
+        <p class="lede">{label}</p>
+      </header>
+      <p class="actions"><a class="button button--primary" href={target}>Continue</a></p>
     </main>
   </body>
 </html>

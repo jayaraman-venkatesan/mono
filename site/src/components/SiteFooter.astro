@@ -1,27 +1,19 @@
 ---
 import { site } from "@/data/site";
-
-const year = new Date().getFullYear();
 ---
 
-<footer class="site-footer">
-  <div class="container site-footer__inner">
-    <p>© {year} {site.name}</p>
-    <nav aria-label="Footer">
-      <ul class="footer-links">
-        <li><a href={`mailto:${site.email}`}>Email</a></li>
-        {site.social.map((link) => (
-          <li><a href={link.href} target="_blank" rel="noreferrer">{link.label}</a></li>
-        ))}
-        <li><a href={site.resume}>Résumé</a></li>
-        <li>
-          <a
-            href="https://github.com/jayaraman-venkatesan/jayaraman-venkatesan.github.io"
-            target="_blank"
-            rel="noreferrer"
-          >Source</a>
-        </li>
-      </ul>
-    </nav>
+<footer class="site-footer" id="contact" aria-labelledby="contact-title">
+  <div class="wrap foot">
+    <div>
+      <h2 id="contact-title">Contact</h2>
+      <p>{site.name} · {site.location}</p>
+    </div>
+    <ul class="links">
+      <li><a href={`mailto:${site.email}`}>Email</a></li>
+      <li><a href={site.github}>GitHub</a></li>
+      <li><a href={site.linkedin}>LinkedIn</a></li>
+      <li><a href={site.resume}>Résumé</a></li>
+      <li><a href={site.source}>Source</a></li>
+    </ul>
   </div>
 </footer>

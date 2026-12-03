@@ -1,8 +1,8 @@
-# Jayaraman Venkatesan — Portfolio
+# Jayaraman Venkatesan, portfolio
 
 ## Overview
 
-An editorial, recruiter-first portfolio built with Astro and Markdown. The site presents selected engineering case studies, experience, reviewed open-source contributions, writing, and durable links to the résumé and thesis. Astro generates a static site for GitHub Pages with only a small amount of browser-side JavaScript for progressive reveal motion.
+A portfolio built with Astro and Markdown. The homepage maps projects to the layers they touch, with the evidence for each, and includes a serializability demo whose checker lives in `src/lib/isolation.ts`. Astro generates a static site for GitHub Pages. Browser JavaScript runs only the map selection and the demo.
 
 ## Requirements
 
@@ -36,19 +36,19 @@ The browser tests and link checker expect a completed `dist/` build.
 
 ## Edit homepage and links
 
-Update `src/data/site.ts` for the name, homepage copy, email address, social links, résumé path, and shared site metadata.
+Update `src/data/site.ts` for the name, homepage copy, email address, social links, résumé path, and shared site metadata. `src/lib/copy.test.ts` fails on em dashes and on phrases the owner rejected.
 
 ## Edit experience
 
 Update `src/data/experience.ts`. Keep employer descriptions limited to public, résumé-safe information.
 
+## Edit projects and layers
+
+Update `src/data/projects.ts`. It holds the layers and every project on the map, with its evidence. A case study is referenced by its file name in `src/content/case-studies`, and the build fails if that file does not exist. Private repositories and employer work have no `href`, so they render as text. `src/data/figures.ts` holds the figures under the demo.
+
 ## Edit education
 
 Update `src/data/education.ts`.
-
-## Edit open-source contributions and selected repositories
-
-Update `src/data/openSource.ts`. Include only reviewed public links, and never label a fork as an owned project. Keep experiments, tutorials, coursework, and test repositories out of the selected repository shelf.
 
 ## Add a case study
 
@@ -69,10 +69,6 @@ npm run check
 ## Replace résumé
 
 Overwrite `public/resume.pdf` without changing its filename so existing links remain valid.
-
-## Replace portrait
-
-Overwrite `public/images/my-pic.jpeg`, then verify its crop at desktop and mobile sizes.
 
 ## Deployment
 

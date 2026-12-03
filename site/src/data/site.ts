@@ -1,57 +1,28 @@
-export type NavItem = {
+export type Link = {
   label: string;
   href: string;
 };
 
-export type SocialLink = {
-  label: string;
-  href: string;
-};
-
-export type SiteConfig = {
-  name: string;
-  title: string;
-  description: string;
-  eyebrow: string;
-  headline: string;
-  introduction: string;
-  location: string;
-  portrait: string;
-  resume: string;
-  email: string;
-  nav: NavItem[];
-  social: SocialLink[];
-};
-
-export const site: SiteConfig = {
+export const site = {
   name: "Jayaraman Venkatesan",
-  title: "Jayaraman Venkatesan — Software Engineer",
+  title: "Jayaraman Venkatesan",
   description:
-    "Software engineer building dependable platforms, distributed services, and thoughtful product experiences.",
-  eyebrow: "Systems + Product",
-  headline: "I engineer complex systems into clear outcomes.",
-  introduction:
-    "I build dependable platforms, distributed services, and thoughtful product experiences—from enterprise payments and identity to research tools with social impact.",
+    "Jayaraman Venkatesan is a backend engineer in Detroit who works on databases, data pipelines and AI engineering.",
+  headline: "AI made engineering fun again.",
+  introduction: "I'm a backend engineer in Detroit. I like databases, data pipelines and AI engineering.",
+  resumeLine: "SDE III at United Wholesale Mortgage. MS Computer Science, Northeastern.",
   location: "Detroit, Michigan",
-  portrait: "/images/my-pic.jpeg",
   resume: "/resume.pdf",
   email: "jayvenkat1998@gmail.com",
+  source: "https://github.com/jayaraman-venkatesan/jayaraman-venkatesan.github.io",
+  github: "https://github.com/jayaraman-venkatesan",
+  linkedin: "https://www.linkedin.com/in/jayaraman-venkatesan/",
   nav: [
-    { label: "Work", href: "/#work" },
+    { label: "Projects", href: "/#map" },
+    { label: "Isolation demo", href: "/#isolation" },
     { label: "Experience", href: "/#experience" },
-    { label: "Open Source", href: "/#open-source" },
-    { label: "Writing", href: "/#writing" },
-    { label: "About", href: "/#about" },
-    { label: "Contact", href: "/#contact" },
-  ],
-  social: [
-    {
-      label: "LinkedIn",
-      href: "https://www.linkedin.com/in/jayaraman-venkatesan/",
-    },
-    {
-      label: "GitHub",
-      href: "https://github.com/jayaraman-venkatesan",
-    },
-  ],
+    { label: "Case studies", href: "/work/" },
+    { label: "Writing", href: "/writing/" },
+    { label: "Résumé", href: "/resume.pdf" },
+  ] satisfies Link[],
 };
