@@ -1,0 +1,18 @@
+label: null-source-9.51.0
+started: 2026-12-03T06:22:36Z
+mode: full
+soak: 5 launches of 60 s
+harness commit: a5bac321ea65e1f0a941f161ec7da4fd132e5c3f
+marten: source /private/tmp/claude-501/-Users-jayaramanvenkatesan-Mono--claude-worktrees-memory-footprint-research-c6fd94/f7d1924e-7111-4bfd-874e-c01ab47521c1/scratchpad/marten-null at 7045d09bb0afef1b4f34c4124e3c0852e8e7e03d
+machine: Mac15,3, Apple M3, 8 cores, 8 GiB
+os: macOS 26.5.1 (25F80), Darwin 25.5.0 arm64
+load average: 2.70 6.12 8.03
+dotnet sdk: 10.0.201
+dotnet runtime: .NET 10.0.5
+docker: 28.3.2
+image pinned: postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+image id: sha256:952102c847d67f9a4237d6398f04f5bcfcdfb2c33cbdc3fbc3175fba22bd2bda
+image repo digests: postgres@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+server: PostgreSQL 17.12 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+container config: true postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73 port=54329 --memory 1g --cpus 2 --shm-size 256m -c shared_buffers=128MB -c max_connections=60 -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_wal_size=2GB -c checkpoint_timeout=30min
+finished: 2026-12-03T07:02:13Z

@@ -1,0 +1,29 @@
+{
+  "versions": {
+    "marten": "9.51.0+7045d09bb0afef1b4f34c4124e3c0852e8e7e03d",
+    "npgsql": "9.0.4+3b6c74c505c4dbc68a39b05e7440153b3bf511f4",
+    "runtime": ".NET 10.0.5",
+    "martenSource": null
+  },
+  "workload": {
+    "eventsPerCommand": 2,
+    "eventBodyBytes": 500,
+    "streamLength": 100,
+    "documentBytes": 2048,
+    "concurrency": 8,
+    "seed": 20261201
+  },
+  "serverGc": true,
+  "warmupCommandsPerWorker": 50,
+  "durationSeconds": 60.1548954,
+  "commands": 167095,
+  "totalAllocatedBytes": 3088898408,
+  "allocatedBytesPerCommand": 18485,
+  "gen0Collections": 38,
+  "gen1Collections": 1,
+  "gen2Collections": 0,
+  "heapSizeAfterFullGcBytes": 2099568,
+  "lohSizeAfterFullGcBytes": 192656,
+  "peakWorkingSetBytes": 173473792,
+  "processPeakWorkingSetBytes": 173506560
+}

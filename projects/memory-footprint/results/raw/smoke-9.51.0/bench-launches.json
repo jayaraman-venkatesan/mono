@@ -1,0 +1,384 @@
+{
+  "versions": {
+    "marten": "9.51.0+7045d09bb0afef1b4f34c4124e3c0852e8e7e03d",
+    "npgsql": "9.0.4+3b6c74c505c4dbc68a39b05e7440153b3bf511f4",
+    "runtime": ".NET 10.0.5",
+    "martenSource": null
+  },
+  "benchmarks": [
+    {
+      "name": "AggregateBench.Aggregate(N=10)",
+      "success": true,
+      "launches": [
+        {
+          "allocatedBytesPerOp": 33178,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 870968.75
+        },
+        {
+          "allocatedBytesPerOp": 33178,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 491416.625
+        }
+      ]
+    },
+    {
+      "name": "AggregateBench.Aggregate(N=100)",
+      "success": true,
+      "launches": [
+        {
+          "allocatedBytesPerOp": 250069,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 1552312.5
+        },
+        {
+          "allocatedBytesPerOp": 252292,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 1859474
+        }
+      ]
+    },
+    {
+      "name": "AggregateBench.Aggregate(N=1000)",
+      "success": true,
+      "launches": [
+        {
+          "allocatedBytesPerOp": 2413610,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 11113010.375
+        },
+        {
+          "allocatedBytesPerOp": 2413493,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 9603239.5625
+        }
+      ]
+    },
+    {
+      "name": "AppendBench.Append(K=1,BodyBytes=256)",
+      "success": true,
+      "launches": [
+        {
+          "allocatedBytesPerOp": 13864,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 834432.25
+        },
+        {
+          "allocatedBytesPerOp": 14013,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 966716.1875
+        }
+      ]
+    },
+    {
+      "name": "AppendBench.Append(K=1,BodyBytes=4096)",
+      "success": true,
+      "launches": [
+        {
+          "allocatedBytesPerOp": 17899,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 922942.625
+        },
+        {
+          "allocatedBytesPerOp": 17892,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 984255.25
+        }
+      ]
+    },
+    {
+      "name": "AppendBench.Append(K=1,BodyBytes=102400)",
+      "success": true,
+      "launches": [
+        {
+          "allocatedBytesPerOp": 116320,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 3665088.5
+        },
+        {
+          "allocatedBytesPerOp": 116320,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 2300755.25
+        }
+      ]
+    },
+    {
+      "name": "AppendBench.Append(K=3,BodyBytes=256)",
+      "success": true,
+      "launches": [
+        {
+          "allocatedBytesPerOp": 15316,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 856197.875
+        },
+        {
+          "allocatedBytesPerOp": 15355,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 999570.3125
+        }
+      ]
+    },
+    {
+      "name": "AppendBench.Append(K=3,BodyBytes=4096)",
+      "success": true,
+      "launches": [
+        {
+          "allocatedBytesPerOp": 26797,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 1613494.875
+        },
+        {
+          "allocatedBytesPerOp": 26992,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 1980421.875
+        }
+      ]
+    },
+    {
+      "name": "AppendBench.Append(K=3,BodyBytes=102400)",
+      "success": true,
+      "launches": [
+        {
+          "allocatedBytesPerOp": 322411,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 6719552
+        },
+        {
+          "allocatedBytesPerOp": 322388,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 4738908.8125
+        }
+      ]
+    },
+    {
+      "name": "AppendBench.Append(K=10,BodyBytes=256)",
+      "success": true,
+      "launches": [
+        {
+          "allocatedBytesPerOp": 19986,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 907062.5
+        },
+        {
+          "allocatedBytesPerOp": 20064,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 2387770.875
+        }
+      ]
+    },
+    {
+      "name": "AppendBench.Append(K=10,BodyBytes=4096)",
+      "success": true,
+      "launches": [
+        {
+          "allocatedBytesPerOp": 58754,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 2738718.75
+        },
+        {
+          "allocatedBytesPerOp": 58347,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 1966234.375
+        }
+      ]
+    },
+    {
+      "name": "AppendBench.Append(K=10,BodyBytes=102400)",
+      "success": true,
+      "launches": [
+        {
+          "allocatedBytesPerOp": 1041993,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 16109281.125
+        },
+        {
+          "allocatedBytesPerOp": 1041419,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 14365447.875
+        }
+      ]
+    },
+    {
+      "name": "FetchForWritingBench.FetchForWritingAndAppend(N=10)",
+      "success": true,
+      "launches": [
+        {
+          "allocatedBytesPerOp": 52735,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 1277687.5
+        },
+        {
+          "allocatedBytesPerOp": 49114,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 1453026.125
+        }
+      ]
+    },
+    {
+      "name": "FetchForWritingBench.FetchForWritingAndAppend(N=100)",
+      "success": true,
+      "launches": [
+        {
+          "allocatedBytesPerOp": 266285,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 2099494.75
+        },
+        {
+          "allocatedBytesPerOp": 265704,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 2555854.125
+        }
+      ]
+    },
+    {
+      "name": "FetchForWritingBench.FetchForWritingAndAppend(N=1000)",
+      "success": true,
+      "launches": [
+        {
+          "allocatedBytesPerOp": 2429601,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 8354807.25
+        },
+        {
+          "allocatedBytesPerOp": 2429826,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 8821458.375
+        }
+      ]
+    },
+    {
+      "name": "UpsertBench.Upsert(DocumentBytes=2048)",
+      "success": true,
+      "launches": [
+        {
+          "allocatedBytesPerOp": 12437,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 566468.625
+        },
+        {
+          "allocatedBytesPerOp": 12469,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 608833.3125
+        }
+      ]
+    },
+    {
+      "name": "UpsertBench.Upsert(DocumentBytes=102400)",
+      "success": true,
+      "launches": [
+        {
+          "allocatedBytesPerOp": 113100,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 3588906.25
+        },
+        {
+          "allocatedBytesPerOp": 112968,
+          "totalOperations": 8,
+          "gen0": 0,
+          "gen1": 0,
+          "gen2": 0,
+          "medianNs": 3035375
+        }
+      ]
+    }
+  ]
+}

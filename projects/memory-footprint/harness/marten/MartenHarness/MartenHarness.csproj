@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Orleans hosts run Server GC, so the soak does too. BenchmarkDotNet sets it per job. -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <!-- Picks Marten. Empty: the NuGet package below. A path to a Marten checkout: its src/Marten project. -->
+    <MartenSource Condition="'$(MartenSource)' == ''"></MartenSource>
+    <MartenPackageVersion>9.51.0</MartenPackageVersion>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(MartenSource)' == ''">
+    <PackageReference Include="Marten" Version="$(MartenPackageVersion)" />
+  </ItemGroup>
+
+  <!-- The Marten package bundles the JasperFx.Events source generator as an analyzer, and
+       Marten 9 cannot fold a projection without it. A ProjectReference does not flow that
+       analyzer, so reference the generator at the version the checkout pins. -->
+  <PropertyGroup Condition="'$(MartenSource)' != ''">
+    <ForkEventsGeneratorVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MartenSource)/Directory.Packages.props')), 'Include="JasperFx\.Events\.SourceGenerator" Version="([^"]+)"').Groups[1].Value)</ForkEventsGeneratorVersion>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(MartenSource)' != ''">
+    <ProjectReference Include="$(MartenSource)/src/Marten/Marten.csproj" />
+    <PackageReference Include="JasperFx.Events.SourceGenerator" Version="$(ForkEventsGeneratorVersion)" PrivateAssets="all" />
+  </ItemGroup>
+
+  <Target Name="RequireForkGeneratorVersion" BeforeTargets="CollectPackageReferences" Condition="'$(MartenSource)' != '' And '$(ForkEventsGeneratorVersion)' == ''">
+    <Error Text="$(MartenSource)/Directory.Packages.props pins no JasperFx.Events.SourceGenerator version." />
+  </Target>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
+    <!-- Lets the benchmark host rebuild its child processes with the same Marten. -->
+    <AssemblyMetadata Include="MartenSource" Value="$(MartenSource)" />
+  </ItemGroup>
+
+</Project>

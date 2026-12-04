@@ -1,0 +1,6 @@
+{
+  "marten": "9.51.0+7045d09bb0afef1b4f34c4124e3c0852e8e7e03d",
+  "npgsql": "9.0.4+3b6c74c505c4dbc68a39b05e7440153b3bf511f4",
+  "runtime": ".NET 10.0.5",
+  "martenSource": "/private/tmp/claude-501/-Users-jayaramanvenkatesan-Mono--claude-worktrees-memory-footprint-research-c6fd94/f7d1924e-7111-4bfd-874e-c01ab47521c1/scratchpad/marten-null"
+}

@@ -1,0 +1,29 @@
+{
+  "versions": {
+    "marten": "9.51.0+7045d09bb0afef1b4f34c4124e3c0852e8e7e03d",
+    "npgsql": "9.0.4+3b6c74c505c4dbc68a39b05e7440153b3bf511f4",
+    "runtime": ".NET 10.0.5",
+    "martenSource": "/private/tmp/claude-501/-Users-jayaramanvenkatesan-Mono--claude-worktrees-memory-footprint-research-c6fd94/f7d1924e-7111-4bfd-874e-c01ab47521c1/scratchpad/marten-null"
+  },
+  "workload": {
+    "eventsPerCommand": 2,
+    "eventBodyBytes": 500,
+    "streamLength": 100,
+    "documentBytes": 2048,
+    "concurrency": 8,
+    "seed": 20261201
+  },
+  "serverGc": true,
+  "warmupCommandsPerWorker": 50,
+  "durationSeconds": 60.1172046,
+  "commands": 179786,
+  "totalAllocatedBytes": 3323613336,
+  "allocatedBytesPerCommand": 18486,
+  "gen0Collections": 41,
+  "gen1Collections": 1,
+  "gen2Collections": 0,
+  "heapSizeAfterFullGcBytes": 2298472,
+  "lohSizeAfterFullGcBytes": 389424,
+  "peakWorkingSetBytes": 174014464,
+  "processPeakWorkingSetBytes": 174030848
+}
