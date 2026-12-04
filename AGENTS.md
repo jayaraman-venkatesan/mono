@@ -16,4 +16,6 @@ Run the tool tests from the repository root. They need Python 3.11 or later, Git
 python3 -m unittest discover -s tools -v
 ```
 
+Claude Code installs the pstack plugin from `cursor/plugins` for this repository, through `.claude/settings.json`. Trust the folder when Claude Code asks.
+
 `docs/architecture.md` holds the design.
