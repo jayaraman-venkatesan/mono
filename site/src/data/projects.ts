@@ -143,7 +143,7 @@ export const projects: Project[] = [
     lang: "TS",
     layers: ["ui", "msg"],
     title: "NatsDeck: a desktop and web GUI for NATS and JetStream",
-    meta: "Personal project · TypeScript, Electron · unreleased: v1 built, v1.1 in review",
+    meta: "Personal project · TypeScript, Electron · unreleased: v1 and v1.1 built",
     built:
       "Subject explorer, streams, consumers, KV buckets, and in v1.1 live cluster health and NATS micro-service views. A busy subject can deliver tens of thousands of messages a second, so the backend counts every one but forwards at most 100 a second to the UI, which keeps the latest 10,000 in a virtual list. Read-only connections are enforced by the backend, not only the UI, and monitoring sends a fixed allowlist of read-only requests.",
     tags: ["TypeScript", "Electron", "NATS", "JetStream"],

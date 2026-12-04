@@ -1,0 +1,59 @@
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "tools/publish-site.sh"
+      - ".github/workflows/site-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          working_directory: site
+      - name: Build
+        working-directory: site
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Publish
+        env:
+          DEPLOY_KEY: ${{ secrets.SITE_DEPLOY_KEY }}
+          SHA: ${{ github.sha }}
+        run: |
+          [ -n "$DEPLOY_KEY" ] || { echo "SITE_DEPLOY_KEY is not set"; exit 1; }
+          key="$RUNNER_TEMP/deploy_key"
+          printf '%s\n' "$DEPLOY_KEY" >"$key"
+          chmod 600 "$key"
+          # GitHub's published host key, from https://api.github.com/meta.
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" >"$RUNNER_TEMP/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
+          tools/publish-site.sh site/dist git@github.com:jayaraman-venkatesan/jayaraman-venkatesan.github.io.git "$SHA"
+      - name: Wait for the live site
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          for attempt in $(seq 1 40); do
+            live=$(curl -fsS "https://jayaraman-venkatesan.github.io/build.json?attempt=$attempt" || true)
+            case $live in *"$SHA"*) echo "live: $live"; exit 0 ;; esac
+            sleep 15
+          done
+          echo "the live site does not show $SHA after 10 minutes"
+          exit 1
