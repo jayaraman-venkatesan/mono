@@ -10,6 +10,7 @@ url=$2
 sha=$3
 [[ $sha =~ ^[0-9a-f]{40}$ ]] || { echo "publish: '$sha' is not a commit id" >&2; exit 1; }
 [ -f "$dist/index.html" ] || { echo "publish: $dist has no index.html" >&2; exit 1; }
+dist=$(cd "$dist" && pwd)
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/publish.XXXXXX")
 trap 'rm -rf -- "${work:?}"' EXIT

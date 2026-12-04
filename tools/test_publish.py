@@ -39,6 +39,13 @@ class PublishTest(RepoTest):
         self.assertEqual(json.loads((repo.path / "build.json").read_text()), {"sha": "a" * 40})
         self.assertIn("a" * 40, repo.git("log", "-1", "--format=%s"))
 
+    def test_a_relative_build_path(self):
+        done = self.run_tool(["bash", TOOLS / "publish-site.sh", self.dist.name, f"file://{self.target}", "a" * 40],
+                             self.tmp, {"TMPDIR": str(self.tmp)})
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        _, files = self.files()
+        self.assertIn("work/index.html", files)
+
     def test_an_unchanged_site_makes_no_commit(self):
         self.assertEqual(self.publish().returncode, 0)
         before = Repo(self._clone()).git("rev-parse", "HEAD")
