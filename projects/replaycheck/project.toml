@@ -1,0 +1,9 @@
+kind = "native"
+title = "replaycheck"
+summary = "Checks an incremental pipeline against a keyed event log under snapshot and duplicate delivery."
+status = "active"
+publishedAt = 2026-12-07
+technologies = ["Python"]
+license = "MIT"
+ci = "mise"
+draft = true
