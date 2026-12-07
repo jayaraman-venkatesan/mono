@@ -1,9 +1,9 @@
 kind = "native"
 title = "replaycheck"
-summary = "Checks an incremental pipeline against a keyed event log under snapshot and duplicate delivery."
+summary = "Checks an incremental pipeline against a keyed event log, including JetStream redelivery."
 status = "active"
 publishedAt = 2026-12-07
-technologies = ["Python", "DuckDB"]
+technologies = ["Python", "DuckDB", "NATS"]
 license = "MIT"
 ci = "mise"
 draft = true

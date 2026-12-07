@@ -8,4 +8,6 @@ A declared suite is admitted when gold passes every schedule it declares and eac
 
 A SQL script runs once per batch against one DuckDB file. replaycheck replaces `main.batch` with the current batch before each run. The script reads that table and does not receive a later batch or the whole log. Every table the script stores is part of the result. The gold SQL script keeps one row per event key and returns PASS on all seven schedules. The append-only SQL script returns PASS on snapshot and FAIL on duplicate delivery. The expected tables are that same script run once on the full log. A SQL script that reads a missing column returns ERROR. The same seed repeats the SQL verdicts.
 
+The JetStream adapter publishes the same log to NATS JetStream 2.15.3 and treats the deliveries a durable consumer sees as the schedule. The server runs in a container. One event is left unacknowledged. The server redelivers that event. An unguarded add of the amount returns FAIL on that redelivery. An add that applies each event key once returns PASS. The expected table is still that handler run once on the full log.
+
 The ArrivalBench paper reports silent-failure rates for agent-written pipelines on the authors' tasks (https://arxiv.org/abs/2610.02363). Those rates are not a target for replaycheck.
