@@ -1,6 +1,8 @@
 import json
+import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from enum import Enum
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
@@ -161,6 +163,28 @@ def _rows(table: Sequence[Event]) -> list[tuple[str, tuple[tuple[str, object], .
     return sorted(rows, key=lambda row: (row[0], repr(row[1])))
 
 
+def _same_value(left: object, right: object) -> bool:
+    if type(left) is float and type(right) is float and math.isnan(left) and math.isnan(right):
+        return True
+    if type(left) is Decimal and type(right) is Decimal and left.is_nan() and right.is_nan():
+        return True
+    return left == right
+
+
+def _same_rows(actual: Sequence[Event], expected: Sequence[Event]) -> bool:
+    left = _rows(actual)
+    right = _rows(expected)
+    if len(left) != len(right):
+        return False
+    for (left_key, left_values), (right_key, right_values) in zip(left, right):
+        if left_key != right_key or len(left_values) != len(right_values):
+            return False
+        for (left_name, left_value), (right_name, right_value) in zip(left_values, right_values):
+            if left_name != right_name or not _same_value(left_value, right_value):
+                return False
+    return True
+
+
 def _columns(event: Event) -> tuple[tuple[str, str], ...]:
     return tuple(sorted((name, type(value).__name__) for name, value in event.values))
 
@@ -180,6 +204,6 @@ def check(pipeline: Pipeline | Path, log: Log, schedule: str, seed: int) -> Verd
         fn = _load_script(Path(pipeline)) if isinstance(pipeline, Path) else pipeline
         actual = _fold(fn, batches)
         expected = _fold(fn, (log,))
-        return Verdict.PASS if _rows(actual) == _rows(expected) else Verdict.FAIL
+        return Verdict.PASS if _same_rows(actual, expected) else Verdict.FAIL
     except (Exception, SystemExit):
         return Verdict.ERROR

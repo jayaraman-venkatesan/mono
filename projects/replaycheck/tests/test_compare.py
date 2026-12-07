@@ -26,3 +26,14 @@ def test_fresh_nan_snapshot_passes():
     assert check(fresh_float, events, "snapshot", SEED) is Verdict.PASS
     assert check(fresh_decimal, events, "snapshot", SEED) is Verdict.PASS
     assert check(signed_float, events, "snapshot", SEED) is Verdict.PASS
+
+
+def test_nan_does_not_match_a_number():
+    state = {"n": 0}
+
+    def flip(batch, table):
+        state["n"] += 1
+        amount = float("nan") if state["n"] == 1 else 1.0
+        return [Event("total", (("amount", amount),))]
+
+    assert check(flip, log(), "snapshot", SEED) is Verdict.FAIL
