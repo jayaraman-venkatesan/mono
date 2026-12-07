@@ -2,25 +2,23 @@ import sys
 
 from replaycheck import append_only, check, deliveries, load_log, raising
 from replaycheck.check import FIXTURE_LOG, MISSING_COLUMN
-from replaycheck.gate import admit, checked_in_suite, render
+from replaycheck.gate import Admission, admit, checked_in_suite
 
 
-def report(seed: int) -> str:
+def report(seed: int) -> tuple[str, Admission]:
     log = load_log(FIXTURE_LOG)
     result = admit(checked_in_suite(log), log, seed)
     keys = [event.key for batch in deliveries("duplicate", log, seed) for event in batch]
     duplicate_key = next(key for key in keys if keys.count(key) == 2)
-    rendered = render(result).splitlines()
-    lines = [
-        rendered[0],
-        f"seed={seed}",
-        f"duplicate-key={duplicate_key}",
-        *rendered[1:],
-        f"append-only in-order {check(append_only, log, 'in-order', seed).value}",
-        f"raising snapshot {check(raising, log, 'snapshot', seed).value}",
-        f"missing-column snapshot {check(MISSING_COLUMN, log, 'snapshot', seed).value}",
-    ]
-    return "\n".join(lines) + "\n"
+    status = "admitted" if result.admission is Admission.ADMITTED else "rejected"
+    lines = [status, f"seed={seed}", f"duplicate-key={duplicate_key}"]
+    lines.extend(
+        f"{name} {schedule} {verdict.value}" for name, schedule, verdict in result.cases
+    )
+    lines.append(f"append-only in-order {check(append_only, log, 'in-order', seed).value}")
+    lines.append(f"raising snapshot {check(raising, log, 'snapshot', seed).value}")
+    lines.append(f"missing-column snapshot {check(MISSING_COLUMN, log, 'snapshot', seed).value}")
+    return "\n".join(lines) + "\n", result.admission
 
 
 def main(argv: list[str]) -> int:
@@ -32,9 +30,9 @@ def main(argv: list[str]) -> int:
     except ValueError:
         print("usage: python -m replaycheck SEED", file=sys.stderr)
         return 2
-    text = report(seed)
+    text, admission = report(seed)
     print(text, end="")
-    return 0 if text.startswith("admitted\n") else 1
+    return 0 if admission is Admission.ADMITTED else 1
 
 
 if __name__ == "__main__":
