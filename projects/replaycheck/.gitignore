@@ -1,2 +1,6 @@
 .venv/
 .pytest_cache/
+.dotnet/
+.dotnet-install.sh
+silo/bin/
+silo/obj/

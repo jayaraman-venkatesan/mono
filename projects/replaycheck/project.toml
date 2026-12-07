@@ -1,9 +1,9 @@
 kind = "native"
 title = "replaycheck"
-summary = "Checks an incremental pipeline against a keyed event log, including JetStream redelivery."
+summary = "Checks an incremental pipeline against a keyed event log, including an Orleans silo on JetStream."
 status = "active"
 publishedAt = 2026-12-07
-technologies = ["Python", "DuckDB", "NATS"]
+technologies = ["Python", "DuckDB", "NATS", "Orleans"]
 license = "MIT"
 ci = "mise"
 draft = true

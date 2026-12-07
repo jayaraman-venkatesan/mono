@@ -1,6 +1,6 @@
 from replaycheck import Verdict
 from replaycheck.jetstream import server
-from replaycheck.proof import redelivered, run_proof, stored_ids
+from replaycheck.proof import delivered, run_proof, stored_ids
 
 FOLD = 60
 
@@ -13,13 +13,16 @@ def test_orleans_silo_matches_the_jetstream_baseline():
     with server() as running:
         assert running.version == "2.15.3"
         report = run_proof(running.url)
-        stored = {name: stored_ids(running.url, name) for name in report.ledger_streams}
-        delivered_again = redelivered(running.url, report.redelivery_stream, report.redelivery_consumer)
+        redelivery_ids = stored_ids(running.url, report.redelivery_stream)
+        late_ids = stored_ids(running.url, report.late_stream)
+        rebuild_ids = stored_ids(running.url, report.rebuild_stream)
+        deliveries = delivered(running.url, report.redelivery_stream, report.redelivery_consumer)
 
     assert report.server == "2.15.3"
-    for name, ids in stored.items():
-        assert ids == ("e1", "e2", "e3"), name
-    assert delivered_again >= 1
+    assert redelivery_ids == ("e1", "e2", "e3")
+    assert rebuild_ids == ("e1", "e2", "e3")
+    assert late_ids == ("e3", "e1", "e2")
+    assert deliveries == 4
     assert report.e2_attempts == (1, 2)
     assert report.unguarded_before == FOLD
     assert report.unguarded_captured == 200
