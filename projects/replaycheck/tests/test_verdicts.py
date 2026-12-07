@@ -1,9 +1,10 @@
 import os
 import subprocess
 import sys
+from decimal import Decimal
 from pathlib import Path
 
-from replaycheck import Verdict, append_only, check, dedupe, deliveries, load_log, raising
+from replaycheck import Event, Verdict, append_only, check, dedupe, deliveries, load_log, raising
 
 ROOT = Path(__file__).resolve().parents[1]
 LOG = ROOT / "fixtures" / "payments.jsonl"
@@ -64,6 +65,53 @@ def launch(seed):
         text=True,
     )
     return completed.stdout
+
+
+def test_returned_decimal_columns_pass_or_fail():
+    log = events()
+
+    def same_total(batch, table):
+        return [Event("total", (("amount", Decimal("10.00")),))]
+
+    def count_batches(batch, table):
+        current = Decimal(0) if not table else table[0]["n"]
+        return [Event("count", (("n", current + len(batch)),))]
+
+    assert check(same_total, log, "snapshot", SEED) is Verdict.PASS
+    assert check(count_batches, log, "duplicate", SEED) is Verdict.FAIL
+
+
+def test_load_log_keeps_unicode_line_separators_inside_strings(tmp_path):
+    path = tmp_path / "events.jsonl"
+    path.write_text('{"key": "a", "note": "hello\u2028world\u2029next"}\n', encoding="utf-8")
+    loaded = load_log(path)
+    assert len(loaded) == 1
+    assert loaded[0].key == "a"
+    assert loaded[0]["note"] == "hello\u2028world\u2029next"
+
+
+def test_system_exit_returns_error(tmp_path):
+    def stop(batch, table):
+        raise SystemExit(1)
+
+    script = tmp_path / "exit_pipeline.py"
+    script.write_text(
+        "import sys\n\ndef pipeline(batch, table):\n    sys.exit(1)\n",
+        encoding="utf-8",
+    )
+    assert check(stop, events(), "snapshot", SEED) is Verdict.ERROR
+    assert check(script, events(), "snapshot", SEED) is Verdict.ERROR
+
+
+def test_keyboard_interrupt_propagates():
+    def stop(batch, table):
+        raise KeyboardInterrupt
+
+    try:
+        check(stop, events(), "snapshot", SEED)
+    except KeyboardInterrupt:
+        return
+    raise AssertionError("KeyboardInterrupt was swallowed")
 
 
 def test_same_seed_prints_the_same_verdicts_across_process_launches():
