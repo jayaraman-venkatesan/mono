@@ -126,21 +126,14 @@ public sealed class ProofWorker
         var grainNets = new List<int>();
         FoldResult? last = null;
         var skipped = false;
-        var grain = _grains.GetGrain<ILedgerGrain>("order-7");
+        var grain = _grains.GetGrain<ILedgerGrain>(LedgerGrain.StreamId.ToString());
         var deliveries = 0;
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(15);
         while (deliveries < LedgerMath.Stream.Length + 1)
         {
             if (DateTime.UtcNow > deadline)
                 throw new TimeoutException("JetStream did not redeliver the unacked capture");
-            INatsJSMsg<byte[]>? message = null;
-            await foreach (var item in consumer.FetchNoWaitAsync<byte[]>(new NatsJSFetchOpts { MaxMsgs = 1 }, cancellationToken: cancel))
-                message = item;
-            if (message is null)
-            {
-                await Task.Delay(TimeSpan.FromMilliseconds(50), cancel);
-                continue;
-            }
+            var message = await Next(consumer, cancel);
             deliveries++;
             var delivery = ParseLedger(message);
             if (delivery.Event.Id == LedgerMath.Captured.Id)

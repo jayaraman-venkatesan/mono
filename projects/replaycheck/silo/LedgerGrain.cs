@@ -34,8 +34,9 @@ public sealed class LedgerGrain : Grain, ILedgerGrain
 
     public async Task<FoldResult> Wake()
     {
+        var streamId = Guid.Parse(this.GetPrimaryKeyString());
         await using var session = _store.LightweightSession();
-        var stored = await session.Events.FetchStreamAsync(StreamId);
+        var stored = await session.Events.FetchStreamAsync(streamId);
         var events = stored.Select(FromStored).ToArray();
         var row = LedgerMath.Fold(events);
         return new FoldResult

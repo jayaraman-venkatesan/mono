@@ -52,13 +52,7 @@ public static class LedgerMath
     public static Ledger ApplyIfNewer(Ledger row, LedgerEvent e) =>
         e.Version > row.Version ? Add(row, e) : row;
 
-    public static Ledger Image(LedgerEvent e) => e.Kind switch
-    {
-        LedgerKind.Authorized => new Ledger(0, 0, e.Version),
-        LedgerKind.Captured => new Ledger(e.Amount, 0, e.Version),
-        LedgerKind.Refunded => new Ledger(0, e.Amount, e.Version),
-        _ => throw new ArgumentOutOfRangeException(nameof(e), e.Kind, "unknown ledger event"),
-    };
+    public static Ledger Image(LedgerEvent e) => Add(Ledger.Empty, e);
 
     public static Ledger Fold(IEnumerable<LedgerEvent> events)
     {
