@@ -37,3 +37,17 @@ def test_nan_does_not_match_a_number():
         return [Event("total", (("amount", amount),))]
 
     assert check(flip, log(), "snapshot", SEED) is Verdict.FAIL
+
+
+def test_decimal_nan_sign_does_not_reorder_equal_rows():
+    state = {"n": 0}
+
+    def pipeline(batch, table):
+        state["n"] += 1
+        nan = Decimal("NaN") if state["n"] == 1 else Decimal("-NaN")
+        return [
+            Event("k", (("amount", nan),)),
+            Event("k", (("amount", Decimal("1")),)),
+        ]
+
+    assert check(pipeline, log(), "snapshot", SEED) is Verdict.PASS
