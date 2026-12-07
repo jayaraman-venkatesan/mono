@@ -3,4 +3,4 @@ python = "3.12"
 
 [tasks.check]
 description = "Run pytest on the fixture log"
-run = "python -m venv .venv && .venv/bin/pip install --disable-pip-version-check pytest==8.3.5 && .venv/bin/python -m pytest -s tests"
+run = "python -m venv .venv && .venv/bin/pip install --disable-pip-version-check pytest==8.3.5 duckdb==2.0.1 && .venv/bin/python -m pytest -s tests"
