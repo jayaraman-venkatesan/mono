@@ -2,6 +2,17 @@ import sys
 
 from replaycheck import append_only, check, dedupe, deliveries, load_log, raising
 from replaycheck.check import FIXTURE_LOG, MISSING_COLUMN
+from replaycheck.pipelines import drop_late, last_batch, reject_early_batch
+
+SCHEDULES = (
+    "snapshot",
+    "in-order",
+    "late",
+    "out-of-order",
+    "duplicate",
+    "crash-retry",
+    "backfill",
+)
 
 
 def report(seed: int) -> str:
@@ -9,13 +20,21 @@ def report(seed: int) -> str:
     keys = [event.key for batch in deliveries("duplicate", log, seed) for event in batch]
     duplicate_key = next(key for key in keys if keys.count(key) == 2)
     lines = [f"seed={seed}", f"duplicate-key={duplicate_key}"]
-    cases = (
-        ("gold", "snapshot", dedupe),
-        ("gold", "duplicate", dedupe),
-        ("append-only", "snapshot", append_only),
-        ("append-only", "duplicate", append_only),
-        ("raising", "snapshot", raising),
-        ("missing-column", "snapshot", MISSING_COLUMN),
+    cases = [("gold", schedule, dedupe) for schedule in SCHEDULES]
+    cases.extend(
+        (
+            ("append-only", "snapshot", append_only),
+            ("append-only", "in-order", append_only),
+            ("append-only", "duplicate", append_only),
+            ("append-only", "crash-retry", append_only),
+            ("negative", "in-order", last_batch),
+            ("negative", "late", drop_late(log)),
+            ("negative", "out-of-order", reject_early_batch(log)),
+            ("negative", "crash-retry", append_only),
+            ("negative", "backfill", append_only),
+            ("raising", "snapshot", raising),
+            ("missing-column", "snapshot", MISSING_COLUMN),
+        )
     )
     for name, schedule, pipeline in cases:
         lines.append(f"{name} {schedule} {check(pipeline, log, schedule, seed).value}")
