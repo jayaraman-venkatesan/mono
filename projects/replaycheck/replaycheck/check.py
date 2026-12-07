@@ -37,7 +37,12 @@ Pipeline = Callable[[Batch, Batch], Sequence[Event]]
 def load_log(path: Path) -> Log:
     events: list[Event] = []
     seen: set[str] = set()
-    for line_number, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), start=1):
+    text = Path(path).read_text(encoding="utf-8")
+    if text.endswith("\n"):
+        text = text[:-1]
+    for line_number, line in enumerate(text.split("\n"), start=1):
+        if line.endswith("\r"):
+            line = line[:-1]
         if not line.strip():
             continue
         try:
@@ -103,8 +108,9 @@ def _fold(pipeline: Pipeline, batches: Sequence[Batch]) -> Batch:
     return table
 
 
-def _rows(table: Sequence[Event]) -> list[str]:
-    return sorted(json.dumps([event.key, event.values], separators=(",", ":")) for event in table)
+def _rows(table: Sequence[Event]) -> list[tuple[str, tuple[tuple[str, object], ...]]]:
+    rows = [(event.key, event.values) for event in table]
+    return sorted(rows, key=lambda row: (row[0], repr(row[1])))
 
 
 def check(pipeline: Pipeline | Path, log: Log, schedule: str, seed: int) -> Verdict:
@@ -114,5 +120,5 @@ def check(pipeline: Pipeline | Path, log: Log, schedule: str, seed: int) -> Verd
         actual = _fold(fn, batches)
         expected = _fold(fn, (log,))
         return Verdict.PASS if _rows(actual) == _rows(expected) else Verdict.FAIL
-    except Exception:
+    except (Exception, SystemExit):
         return Verdict.ERROR
