@@ -1,6 +1,8 @@
 import json
+import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from enum import Enum
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
@@ -156,8 +158,23 @@ def _fold(pipeline: Pipeline, batches: Sequence[Batch]) -> Batch:
     return table
 
 
+_FLOAT_NAN = ("nan",)
+_DECIMAL_NAN = ("decimal-nan",)
+
+
+def _canonical(value: object) -> object:
+    if type(value) is float and math.isnan(value):
+        return _FLOAT_NAN
+    if type(value) is Decimal and value.is_nan():
+        return _DECIMAL_NAN
+    return value
+
+
 def _rows(table: Sequence[Event]) -> list[tuple[str, tuple[tuple[str, object], ...]]]:
-    rows = [(event.key, event.values) for event in table]
+    rows = []
+    for event in table:
+        values = tuple((name, _canonical(value)) for name, value in event.values)
+        rows.append((event.key, values))
     return sorted(rows, key=lambda row: (row[0], repr(row[1])))
 
 
