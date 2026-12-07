@@ -73,9 +73,57 @@ def _duplicate(log: Log, seed: int) -> tuple[Batch, ...]:
     return (log, (log[index],))
 
 
+def _in_order(log: Log, seed: int) -> tuple[Batch, ...]:
+    if len(log) < 2:
+        return (log,)
+    cut = Random(seed).randrange(1, len(log))
+    return (log[:cut], log[cut:])
+
+
+def _late(log: Log, seed: int) -> tuple[Batch, ...]:
+    if len(log) < 2:
+        return (log,)
+    index = Random(seed).randrange(len(log) - 1)
+    held = log[index]
+    rest = log[:index] + log[index + 1 :]
+    return (rest, (held,))
+
+
+def _out_of_order(log: Log, seed: int) -> tuple[Batch, ...]:
+    if len(log) < 2:
+        return (log,)
+    cut = Random(seed).randrange(1, len(log))
+    return (log[cut:], log[:cut])
+
+
+def _crash_retry(log: Log, seed: int) -> tuple[Batch, ...]:
+    if not log:
+        return ((),)
+    if len(log) == 1:
+        return (log, log)
+    rng = Random(seed)
+    cut = rng.randrange(1, len(log))
+    batches = (log[:cut], log[cut:])
+    return batches + (batches[rng.randrange(2)],)
+
+
+def _backfill(log: Log, seed: int) -> tuple[Batch, ...]:
+    if not log:
+        return ((),)
+    if len(log) == 1:
+        return (log, log)
+    prefix = Random(seed).randrange(1, len(log))
+    return (log, log[:prefix])
+
+
 SCHEDULES: dict[str, Callable[[Log, int], tuple[Batch, ...]]] = {
     "snapshot": _snapshot,
+    "in-order": _in_order,
+    "late": _late,
+    "out-of-order": _out_of_order,
     "duplicate": _duplicate,
+    "crash-retry": _crash_retry,
+    "backfill": _backfill,
 }
 
 
@@ -113,8 +161,21 @@ def _rows(table: Sequence[Event]) -> list[tuple[str, tuple[tuple[str, object], .
     return sorted(rows, key=lambda row: (row[0], repr(row[1])))
 
 
+def _columns(event: Event) -> tuple[tuple[str, str], ...]:
+    return tuple(sorted((name, type(value).__name__) for name, value in event.values))
+
+
+def _schema_changed(log: Log) -> bool:
+    if len(log) < 2:
+        return False
+    first = _columns(log[0])
+    return any(_columns(event) != first for event in log[1:])
+
+
 def check(pipeline: Pipeline | Path, log: Log, schedule: str, seed: int) -> Verdict:
     batches = deliveries(schedule, log, seed)
+    if _schema_changed(log):
+        return Verdict.ERROR
     try:
         fn = _load_script(Path(pipeline)) if isinstance(pipeline, Path) else pipeline
         actual = _fold(fn, batches)
