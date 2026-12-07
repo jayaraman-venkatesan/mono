@@ -36,6 +36,27 @@ Batch = tuple[Event, ...]
 Pipeline = Callable[[Batch, Batch], Sequence[Event]]
 
 
+def _event_from_payload(payload: object, where: str) -> Event:
+    if type(payload) is not dict or type(payload.get("key")) is not str:
+        raise ValueError(f"{where}: each event needs a string key")
+    key = payload.pop("key")
+    for name, value in payload.items():
+        if type(value) not in _SCALARS:
+            raise ValueError(f"{where}: column {name} must be a JSON scalar")
+    return Event(key, tuple(sorted(payload.items())))
+
+
+def _encode_event(event: Event) -> bytes:
+    body = {name: value for name, value in event.values}
+    if "key" in body:
+        raise ValueError("event column key collides with the event key")
+    for name, value in body.items():
+        if type(value) not in _SCALARS:
+            raise ValueError(f"column {name} must be a JSON scalar")
+    body["key"] = event.key
+    return json.dumps(body, separators=(",", ":"), sort_keys=True).encode()
+
+
 def load_log(path: Path) -> Log:
     events: list[Event] = []
     seen: set[str] = set()
@@ -47,20 +68,16 @@ def load_log(path: Path) -> Log:
             line = line[:-1]
         if not line.strip():
             continue
+        where = f"{path}:{line_number}"
         try:
             payload = json.loads(line)
         except json.JSONDecodeError as error:
-            raise ValueError(f"{path}:{line_number}: {error}") from error
-        if type(payload) is not dict or type(payload.get("key")) is not str:
-            raise ValueError(f"{path}:{line_number}: each event needs a string key")
-        key = payload.pop("key")
-        if key in seen:
-            raise ValueError(f"{path}:{line_number}: duplicate key {key}")
-        seen.add(key)
-        for name, value in payload.items():
-            if type(value) not in _SCALARS:
-                raise ValueError(f"{path}:{line_number}: column {name} must be a JSON scalar")
-        events.append(Event(key, tuple(sorted(payload.items()))))
+            raise ValueError(f"{where}: {error}") from error
+        event = _event_from_payload(payload, where)
+        if event.key in seen:
+            raise ValueError(f"{where}: duplicate key {event.key}")
+        seen.add(event.key)
+        events.append(event)
     return tuple(events)
 
 
@@ -189,8 +206,7 @@ def _schema_changed(log: Log) -> bool:
     return any(_columns(event) != first for event in log[1:])
 
 
-def check(pipeline: Pipeline | Path, log: Log, schedule: str, seed: int) -> Verdict:
-    batches = deliveries(schedule, log, seed)
+def check_batches(pipeline: Pipeline | Path, log: Log, batches: Sequence[Batch]) -> Verdict:
     if _schema_changed(log):
         return Verdict.ERROR
     try:
@@ -200,3 +216,7 @@ def check(pipeline: Pipeline | Path, log: Log, schedule: str, seed: int) -> Verd
         return Verdict.PASS if _rows(actual) == _rows(expected) else Verdict.FAIL
     except (Exception, SystemExit):
         return Verdict.ERROR
+
+
+def check(pipeline: Pipeline | Path, log: Log, schedule: str, seed: int) -> Verdict:
+    return check_batches(pipeline, log, deliveries(schedule, log, seed))
