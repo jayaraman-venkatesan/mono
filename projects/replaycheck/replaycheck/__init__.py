@@ -1,13 +1,20 @@
 from replaycheck.check import Event, Verdict, check, deliveries, load_log
+from replaycheck.gate import Admission, Control, Suite, admit, checked_in_suite, render
 from replaycheck.pipelines import append_only, dedupe, raising
 
 __all__ = [
+    "Admission",
+    "Control",
     "Event",
+    "Suite",
     "Verdict",
+    "admit",
     "append_only",
     "check",
+    "checked_in_suite",
     "dedupe",
     "deliveries",
     "load_log",
     "raising",
+    "render",
 ]

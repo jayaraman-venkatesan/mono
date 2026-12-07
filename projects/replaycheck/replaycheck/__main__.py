@@ -1,43 +1,25 @@
 import sys
 
-from replaycheck import append_only, check, dedupe, deliveries, load_log, raising
+from replaycheck import append_only, check, deliveries, load_log, raising
 from replaycheck.check import FIXTURE_LOG, MISSING_COLUMN
-from replaycheck.pipelines import drop_late, last_batch, reject_early_batch
-
-SCHEDULES = (
-    "snapshot",
-    "in-order",
-    "late",
-    "out-of-order",
-    "duplicate",
-    "crash-retry",
-    "backfill",
-)
+from replaycheck.gate import admit, checked_in_suite, render
 
 
 def report(seed: int) -> str:
     log = load_log(FIXTURE_LOG)
+    result = admit(checked_in_suite(log), log, seed)
     keys = [event.key for batch in deliveries("duplicate", log, seed) for event in batch]
     duplicate_key = next(key for key in keys if keys.count(key) == 2)
-    lines = [f"seed={seed}", f"duplicate-key={duplicate_key}"]
-    cases = [("gold", schedule, dedupe) for schedule in SCHEDULES]
-    cases.extend(
-        (
-            ("append-only", "snapshot", append_only),
-            ("append-only", "in-order", append_only),
-            ("append-only", "duplicate", append_only),
-            ("append-only", "crash-retry", append_only),
-            ("negative", "in-order", last_batch),
-            ("negative", "late", drop_late(log)),
-            ("negative", "out-of-order", reject_early_batch(log)),
-            ("negative", "crash-retry", append_only),
-            ("negative", "backfill", append_only),
-            ("raising", "snapshot", raising),
-            ("missing-column", "snapshot", MISSING_COLUMN),
-        )
-    )
-    for name, schedule, pipeline in cases:
-        lines.append(f"{name} {schedule} {check(pipeline, log, schedule, seed).value}")
+    rendered = render(result).splitlines()
+    lines = [
+        rendered[0],
+        f"seed={seed}",
+        f"duplicate-key={duplicate_key}",
+        *rendered[1:],
+        f"append-only in-order {check(append_only, log, 'in-order', seed).value}",
+        f"raising snapshot {check(raising, log, 'snapshot', seed).value}",
+        f"missing-column snapshot {check(MISSING_COLUMN, log, 'snapshot', seed).value}",
+    ]
     return "\n".join(lines) + "\n"
 
 
@@ -50,8 +32,9 @@ def main(argv: list[str]) -> int:
     except ValueError:
         print("usage: python -m replaycheck SEED", file=sys.stderr)
         return 2
-    print(report(seed), end="")
-    return 0
+    text = report(seed)
+    print(text, end="")
+    return 0 if text.startswith("admitted\n") else 1
 
 
 if __name__ == "__main__":

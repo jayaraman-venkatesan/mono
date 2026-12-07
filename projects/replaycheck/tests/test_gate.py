@@ -118,6 +118,14 @@ def test_snapshot_cannot_be_declared_as_a_failure():
     raise AssertionError("snapshot was declared as a failure")
 
 
+def test_duplicate_schedule_is_rejected_at_declaration():
+    try:
+        Suite(dedupe, ("snapshot", "snapshot"), ())
+    except ValueError:
+        return
+    raise AssertionError("duplicate schedule was declared")
+
+
 def test_gold_needs_a_declared_schedule():
     try:
         Suite(dedupe, (), ())
