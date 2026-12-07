@@ -1,0 +1,9 @@
+[project]
+name = "replaycheck"
+version = "0.1.0"
+description = "Checks an incremental pipeline against a keyed event log."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
