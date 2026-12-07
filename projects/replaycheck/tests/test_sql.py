@@ -38,6 +38,77 @@ def test_append_only_sql_passes_snapshot_and_fails_on_duplicate():
     assert check_sql(APPEND_SQL, log, "duplicate", SEED) is Verdict.FAIL
 
 
+def test_stored_tables_outside_main_count_toward_the_verdict(tmp_path):
+    script = tmp_path / "staging.sql"
+    script.write_text(
+        "CREATE SCHEMA IF NOT EXISTS staging;\n"
+        "CREATE TABLE IF NOT EXISTS staging.ledger (\n"
+        '    "key" VARCHAR, "amount" BIGINT, "type" VARCHAR\n'
+        ");\n"
+        'INSERT INTO staging.ledger SELECT "key", "amount", "type" FROM batch;\n',
+        encoding="utf-8",
+    )
+    log = events()
+    assert check_sql(script, log, "snapshot", SEED) is Verdict.PASS
+    assert check_sql(script, log, "duplicate", SEED) is Verdict.FAIL
+
+
+def test_main_batch_is_replaced_after_the_script_changes_schema(tmp_path):
+    script = tmp_path / "use.sql"
+    script.write_text(
+        "CREATE SCHEMA IF NOT EXISTS staging;\n"
+        "USE staging;\n"
+        "CREATE TABLE IF NOT EXISTS main.ledger (\n"
+        '    "key" VARCHAR, "amount" BIGINT, "type" VARCHAR\n'
+        ");\n"
+        'INSERT INTO main.ledger SELECT "key", "amount", "type" FROM main.batch;\n',
+        encoding="utf-8",
+    )
+    log = events()
+    assert check_sql(script, log, "in-order", SEED) is Verdict.PASS
+    database = tmp_path / "use.duckdb"
+    batches = deliveries("duplicate", log, SEED)
+    run_sql(script, log, batches, database)
+    connection = duckdb.connect(str(database), read_only=True)
+    try:
+        seen = connection.execute('SELECT "key" FROM main.batch').fetchall()
+    finally:
+        connection.close()
+    assert [key for (key,) in seen] == [event.key for event in batches[-1]]
+
+
+def test_temporary_table_append_fails_on_duplicate(tmp_path):
+    script = tmp_path / "temp.sql"
+    script.write_text(
+        "CREATE TEMP TABLE IF NOT EXISTS stash (\n"
+        '    "key" VARCHAR, "amount" BIGINT, "type" VARCHAR\n'
+        ");\n"
+        'INSERT INTO stash SELECT "key", "amount", "type" FROM batch;\n',
+        encoding="utf-8",
+    )
+    log = events()
+    assert check_sql(script, log, "snapshot", SEED) is Verdict.PASS
+    assert check_sql(script, log, "duplicate", SEED) is Verdict.FAIL
+
+
+def test_nested_nan_snapshot_passes(tmp_path):
+    path = tmp_path / "nan.jsonl"
+    path.write_text(
+        '{"key": "a", "amount": NaN}\n{"key": "b", "amount": 1.0}\n',
+        encoding="utf-8",
+    )
+    script = tmp_path / "nested.sql"
+    script.write_text(
+        "CREATE TABLE IF NOT EXISTS payload (\n"
+        "    key VARCHAR,\n"
+        "    wrapped STRUCT(amount DOUBLE)\n"
+        ");\n"
+        "INSERT INTO payload SELECT key, {amount: amount} FROM batch;\n",
+        encoding="utf-8",
+    )
+    assert check_sql(script, load_log(path), "snapshot", SEED) is Verdict.PASS
+
+
 def test_sql_script_sees_only_the_current_batch(tmp_path):
     log = events()
     batches = deliveries("in-order", log, SEED)
