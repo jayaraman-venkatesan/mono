@@ -1,6 +1,7 @@
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import Enum
+from pathlib import Path
 
 from replaycheck.check import SCHEDULES, Log, Pipeline, Verdict, check
 from replaycheck.pipelines import append_only, dedupe, drop_late, last_batch, reject_early_batch
@@ -14,7 +15,7 @@ class Admission(Enum):
 @dataclass(frozen=True)
 class Control:
     name: str
-    pipeline: Pipeline
+    pipeline: Pipeline | Path
     fails: tuple[str, ...]
 
     def __post_init__(self) -> None:
@@ -63,26 +64,41 @@ def _status(admission: Admission) -> str:
     raise AssertionError(admission)
 
 
-def admit(suite: Suite, log: Log, seed: int) -> GateResult:
+def judge(
+    gold: Pipeline | Path,
+    schedules: Sequence[str],
+    controls: Sequence[Control],
+    log: Log,
+    seed: int,
+    run: Callable[[Pipeline | Path, Log, str, int], Verdict],
+    gold_name: str = "gold",
+) -> GateResult:
+    chosen = _schedules(schedules)
+    if not chosen:
+        raise ValueError("gold needs a schedule")
     cases: list[tuple[str, str, Verdict]] = []
     admitted = True
-    for schedule in suite.schedules:
-        verdict = check(suite.gold, log, schedule, seed)
-        cases.append(("gold", schedule, verdict))
+    for schedule in chosen:
+        verdict = run(gold, log, schedule, seed)
+        cases.append((gold_name, schedule, verdict))
         if verdict is not Verdict.PASS:
             admitted = False
-    for control in suite.controls:
-        snapshot = check(control.pipeline, log, "snapshot", seed)
+    for control in controls:
+        snapshot = run(control.pipeline, log, "snapshot", seed)
         cases.append((control.name, "snapshot", snapshot))
         if snapshot is not Verdict.PASS:
             admitted = False
         for schedule in control.fails:
-            verdict = check(control.pipeline, log, schedule, seed)
+            verdict = run(control.pipeline, log, schedule, seed)
             cases.append((control.name, schedule, verdict))
             if verdict is not Verdict.FAIL:
                 admitted = False
     admission = Admission.ADMITTED if admitted else Admission.REJECTED
     return GateResult(admission, tuple(cases))
+
+
+def admit(suite: Suite, log: Log, seed: int) -> GateResult:
+    return judge(suite.gold, suite.schedules, suite.controls, log, seed, check)
 
 
 def render(result: GateResult) -> str:

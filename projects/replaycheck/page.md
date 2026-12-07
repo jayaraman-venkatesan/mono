@@ -6,4 +6,6 @@ The gold pipeline deduplicates by event key. It returns PASS on all seven schedu
 
 A declared suite is admitted when gold passes every schedule it declares and each negative control passes snapshot and fails the schedules it declares. The checked-in suite declares all seven schedules for gold. Its append-only control passes snapshot and fails duplicate delivery and crash retry. The other negative controls fail in-order, late, out-of-order, crash retry, and backfill. The check prints rejected when gold fails a declared schedule, or when a negative control passes a schedule it declares it should fail.
 
+A SQL script runs once per batch against one DuckDB file. replaycheck replaces the `batch` table with the current batch before each run. The script reads that table and does not receive a later batch or the whole log. The gold SQL script keeps one row per event key and returns PASS on all seven schedules. The append-only SQL script returns PASS on snapshot and FAIL on duplicate delivery. The expected tables are that same script run once on the full log. A SQL script that reads a missing column returns ERROR. The same seed repeats the SQL verdicts.
+
 The ArrivalBench paper reports silent-failure rates for agent-written pipelines on the authors' tasks (https://arxiv.org/abs/2610.02363). Those rates are not a target for replaycheck.

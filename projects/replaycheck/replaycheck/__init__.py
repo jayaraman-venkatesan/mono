@@ -1,6 +1,7 @@
 from replaycheck.check import Event, Verdict, check, deliveries, load_log
 from replaycheck.gate import Admission, Control, Suite, admit, checked_in_suite, render
 from replaycheck.pipelines import append_only, dedupe, raising
+from replaycheck.sql import check_sql
 
 __all__ = [
     "Admission",
@@ -11,6 +12,7 @@ __all__ = [
     "admit",
     "append_only",
     "check",
+    "check_sql",
     "checked_in_suite",
     "dedupe",
     "deliveries",
