@@ -14,4 +14,6 @@ The check also publishes `fixtures/payments.jsonl` to NATS JetStream 2.15.3. It 
 
 The expected table is the pipeline run once on the full log. PASS means the scheduled deliveries produced that table. FAIL means the tables differ. ERROR means the pipeline raised, or the log changed columns. NaN matches NaN in the same column.
 
+The check also starts NATS JetStream 2.15.3 and PostgreSQL, then runs an Orleans silo. The silo hosts a projection that consumes JetStream and a grain that refolds its Marten stream when a delivery wakes it. An unguarded add goes from 60 to 160 and returns FAIL. A high-water-mark handler drops a late event and ends at -40, and returns FAIL. A whole-document row moves from version 3 back to version 1 during an overlapping rebuild and ends at -40, and returns FAIL. A version guard holds 60 through that rebuild and returns PASS. The refolding grain stays at 60 and returns PASS. A payment that arrives before its order ends at captured 0 and due 100. The same subjects applied in version order end at captured 100 and due 0.
+
 The ArrivalBench paper reports silent-failure rates for agent-written pipelines on the authors' tasks (https://arxiv.org/abs/2610.02363). Those rates are not a target for replaycheck.
