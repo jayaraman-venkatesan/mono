@@ -1,6 +1,7 @@
 using NATS.Client.Core;
 using NATS.Client.JetStream;
 using NATS.Client.JetStream.Models;
+using OpenTelemetry.Trace;
 
 namespace Flow.Cluster;
 
@@ -60,14 +61,27 @@ public sealed class CheckoutResult
 public sealed class ProjectionGrain : Grain, IProjectionGrain
 {
     readonly ClusterConfig _config;
+    readonly TracerProvider _traces;
 
-    public ProjectionGrain(ClusterConfig config) => _config = config;
+    public ProjectionGrain(ClusterConfig config, TracerProvider traces)
+    {
+        _config = config;
+        _traces = traces;
+    }
 
     public async Task Project()
     {
         if (!_config.Injections.SlowProjection)
             return;
-        await Task.Delay(TimeSpan.FromMilliseconds(1200));
+
+        using (var activity = FlowTrace.Source.StartActivity("Project"))
+        {
+            activity?.SetTag(FlowTrace.Method, FlowTrace.ProjectionMethod);
+            await Task.Delay(TimeSpan.FromMilliseconds(1200));
+        }
+
+        if (!_traces.ForceFlush(10_000))
+            throw new InvalidOperationException("projection trace flush failed");
     }
 }
 

@@ -41,7 +41,6 @@ switch (launch)
 
 builder.Services.AddOpenTelemetry()
     .WithTracing(tracing => tracing
-        .AddSource("Microsoft.Orleans.Application")
         .AddSource(FlowTrace.SourceName)
         .AddOtlpExporter(options =>
         {
