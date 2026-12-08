@@ -1,0 +1,217 @@
+using NATS.Client.Core;
+using NATS.Client.JetStream;
+using NATS.Client.JetStream.Models;
+using OpenTelemetry.Trace;
+
+namespace Flow.Cluster;
+
+public interface IProjectionGrain : IGrainWithStringKey
+{
+    Task Project();
+}
+
+public interface IHotGrain : IGrainWithStringKey
+{
+    Task<int> Touch();
+}
+
+public interface IInboxGrain : IGrainWithStringKey
+{
+    Task Touch();
+}
+
+public interface ICheckoutGrain : IGrainWithStringKey
+{
+    Task<CheckoutResult> Run();
+}
+
+public interface IOrderGrain : IGrainWithStringKey
+{
+    Task<int> Append(string fact);
+    Task<int> Version();
+}
+
+public interface IRosterGrain : IGrainWithStringKey
+{
+    Task Join(string address, string[] domains);
+    Task<RosterEntry[]> List();
+}
+
+[GenerateSerializer]
+public sealed class RosterEntry
+{
+    [Id(0)] public string Address { get; set; } = "";
+    [Id(1)] public string[] Domains { get; set; } = [];
+}
+
+[GenerateSerializer]
+public sealed class ConsumerSnapshot
+{
+    [Id(0)] public string Name { get; set; } = "";
+    [Id(1)] public long Pending { get; set; }
+}
+
+[GenerateSerializer]
+public sealed class CheckoutResult
+{
+    [Id(0)] public string[] Steps { get; set; } = [];
+    [Id(1)] public string? Skipped { get; set; }
+}
+
+public sealed class ProjectionGrain : Grain, IProjectionGrain
+{
+    readonly ClusterConfig _config;
+    readonly TracerProvider _traces;
+
+    public ProjectionGrain(ClusterConfig config, TracerProvider traces)
+    {
+        _config = config;
+        _traces = traces;
+    }
+
+    public async Task Project()
+    {
+        if (!_config.Injections.SlowProjection)
+            return;
+
+        using (var activity = FlowTrace.Source.StartActivity("Project"))
+        {
+            activity?.SetTag(FlowTrace.Method, FlowTrace.ProjectionMethod);
+            await Task.Delay(TimeSpan.FromMilliseconds(1200));
+        }
+
+        if (!_traces.ForceFlush(10_000))
+            throw new InvalidOperationException("projection trace flush failed");
+    }
+}
+
+public sealed class HotGrain : Grain, IHotGrain
+{
+    int _calls;
+
+    public Task<int> Touch()
+    {
+        _calls++;
+        return Task.FromResult(_calls);
+    }
+}
+
+public sealed class InboxGrain : Grain, IInboxGrain
+{
+    public Task Touch() => Task.CompletedTask;
+}
+
+public static class Backlog
+{
+    public const string Stream = "ORDERS";
+    public const int Messages = 4;
+
+    static readonly (string Name, bool Drain)[] Plans = [("caught-up", true), ("behind", false)];
+
+    public static async Task<ConsumerSnapshot[]> Open(string natsUrl)
+    {
+        await using var connection = new NatsConnection(new NatsOpts { Url = natsUrl });
+        var jetStream = new NatsJSContext(connection);
+        await jetStream.CreateStreamAsync(new StreamConfig { Name = Stream, Subjects = ["orders.>"] });
+        for (var index = 0; index < Messages; index++)
+            await jetStream.PublishAsync($"orders.{index}", new byte[] { 1 });
+
+        foreach (var plan in Plans)
+            await jetStream.CreateOrUpdateConsumerAsync(Stream, new ConsumerConfig(plan.Name));
+
+        foreach (var plan in Plans)
+        {
+            if (!plan.Drain)
+                continue;
+            var consumer = await jetStream.GetConsumerAsync(Stream, plan.Name);
+            await foreach (var message in consumer.FetchAsync<byte[]>(new NatsJSFetchOpts
+            {
+                MaxMsgs = Messages,
+                Expires = TimeSpan.FromSeconds(2),
+            }))
+            {
+                await message.AckAsync();
+            }
+        }
+
+        var snapshots = new List<ConsumerSnapshot>();
+        await foreach (var consumer in jetStream.ListConsumersAsync(Stream))
+        {
+            await consumer.RefreshAsync();
+            var info = consumer.Info;
+            snapshots.Add(new ConsumerSnapshot
+            {
+                Name = info.Name ?? "",
+                Pending = checked((long)info.NumPending),
+            });
+        }
+
+        return snapshots.ToArray();
+    }
+}
+
+public sealed class CheckoutGrain : Grain, ICheckoutGrain
+{
+    public static readonly string[] Steps = ["reserve", "pay", "ship"];
+    public const int StuckIndex = 1;
+
+    readonly ClusterConfig _config;
+
+    public CheckoutGrain(ClusterConfig config) => _config = config;
+
+    public Task<CheckoutResult> Run()
+    {
+        var ran = new List<string>();
+        string? skipped = null;
+        for (var index = 0; index < Steps.Length; index++)
+        {
+            if (_config.Injections.StuckSaga && index == StuckIndex)
+            {
+                skipped = Steps[index];
+                continue;
+            }
+
+            using var activity = FlowTrace.Source.StartActivity("checkout");
+            activity?.SetTag(FlowTrace.Step, Steps[index]);
+            ran.Add(Steps[index]);
+        }
+
+        return Task.FromResult(new CheckoutResult { Steps = ran.ToArray(), Skipped = skipped });
+    }
+}
+
+public sealed class OrderGrain : Grain, IOrderGrain
+{
+    readonly List<string> _facts = [];
+
+    public Task<int> Append(string fact)
+    {
+        _facts.Add(fact);
+        return Task.FromResult(_facts.Count);
+    }
+
+    public Task<int> Version() => Task.FromResult(_facts.Count);
+}
+
+public sealed class RosterGrain : Grain, IRosterGrain
+{
+    readonly Dictionary<string, string[]> _silos = new(StringComparer.Ordinal);
+
+    public Task Join(string address, string[] domains)
+    {
+        _silos[address] = domains.ToArray();
+        return Task.CompletedTask;
+    }
+
+    public Task<RosterEntry[]> List()
+    {
+        var rows = new RosterEntry[_silos.Count];
+        var index = 0;
+        foreach (var (address, domains) in _silos)
+        {
+            rows[index++] = new RosterEntry { Address = address, Domains = domains };
+        }
+
+        return Task.FromResult(rows);
+    }
+}
