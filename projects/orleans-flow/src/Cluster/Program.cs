@@ -5,7 +5,8 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OpenTelemetry.Trace;
 
-if (!ClusterArgs.TryParse(args, out var config, out var error))
+var launch = ClusterArgs.Parse(args, out var error);
+if (launch is null)
 {
     Console.Error.WriteLine(error);
     return 2;
@@ -13,25 +14,29 @@ if (!ClusterArgs.TryParse(args, out var config, out var error))
 
 var builder = Host.CreateApplicationBuilder();
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
-builder.Services.AddSingleton(config);
+builder.Services.AddSingleton(launch.Config);
 
-if (config.Role == ProcessRole.Silo)
+switch (launch)
 {
-    builder.UseOrleans(silo => silo
-        .UseLocalhostClustering(
-            siloPort: config.SiloPort,
-            gatewayPort: config.GatewayPort,
-            primarySiloEndpoint: new IPEndPoint(IPAddress.Loopback, config.PrimaryPort),
+    case SiloLaunch silo:
+        builder.UseOrleans(siloBuilder => siloBuilder
+            .UseLocalhostClustering(
+                siloPort: silo.SiloPort,
+                gatewayPort: silo.GatewayPort,
+                primarySiloEndpoint: new IPEndPoint(IPAddress.Loopback, silo.PrimaryPort),
+                serviceId: ClusterIds.ServiceId,
+                clusterId: ClusterIds.ClusterId)
+            .AddActivityPropagation());
+        break;
+    case GatewayLaunch gateway:
+        builder.UseOrleansClient(client => client.UseLocalhostClustering(
+            gatewayPort: gateway.GatewayPort,
             serviceId: ClusterIds.ServiceId,
-            clusterId: ClusterIds.ClusterId)
-        .AddActivityPropagation());
-}
-else
-{
-    builder.UseOrleansClient(client => client.UseLocalhostClustering(
-        gatewayPort: config.GatewayPort,
-        serviceId: ClusterIds.ServiceId,
-        clusterId: ClusterIds.ClusterId));
+            clusterId: ClusterIds.ClusterId));
+        break;
+    default:
+        Console.Error.WriteLine(error);
+        return 2;
 }
 
 builder.Services.AddOpenTelemetry()
@@ -41,23 +46,26 @@ builder.Services.AddOpenTelemetry()
         .AddOtlpExporter(options =>
         {
             options.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf;
-            options.Endpoint = new Uri(config.Board.AbsoluteUri.TrimEnd('/') + "/v1/traces");
+            options.Endpoint = new Uri(launch.Config.Board.AbsoluteUri.TrimEnd('/') + "/v1/traces");
         }));
 
 using var host = builder.Build();
 try
 {
     await host.StartAsync();
-    if (config.Role == ProcessRole.Silo)
+    switch (launch)
     {
-        await SiloStartup.Join(host.Services);
-        await host.WaitForShutdownAsync();
-    }
-    else
-    {
-        var status = await GatewayWork.Run(host.Services);
-        using var server = StatusServer.Start(config.StatusUrl!, status);
-        await host.WaitForShutdownAsync();
+        case SiloLaunch:
+            await SiloStartup.Join(host.Services);
+            await host.WaitForShutdownAsync();
+            break;
+        case GatewayLaunch gateway:
+            var status = await GatewayWork.Run(host.Services);
+            using (var server = StatusServer.Start(gateway.StatusUrl, status))
+                await host.WaitForShutdownAsync();
+            break;
+        default:
+            return 2;
     }
 }
 catch (Exception caught)

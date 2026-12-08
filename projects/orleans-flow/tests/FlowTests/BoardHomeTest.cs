@@ -163,6 +163,8 @@ public sealed class BoardHomeTest
         {
             var text = File.ReadAllText(file);
             Assert.DoesNotContain("slowProjection", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("hotGrain", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("backlog", text, StringComparison.Ordinal);
             Assert.DoesNotContain("stuckSaga", text, StringComparison.Ordinal);
         }
     }
