@@ -94,9 +94,14 @@ jobs:
       - run: mise run check
         working-directory: projects/${{ matrix.project }}
 
+  project-orleans-flow:
+    needs: select
+    if: contains(fromJSON(needs.select.outputs.all), 'orleans-flow')
+    uses: ./.github/workflows/project-orleans-flow.yml
+
   gate:
     if: always()
-    needs: [select, tools, secrets, site, mise]
+    needs: [select, tools, secrets, site, mise, project-orleans-flow]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

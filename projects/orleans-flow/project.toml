@@ -1,0 +1,9 @@
+kind = "native"
+title = "Orleans flow"
+summary = "A board that reads OTLP traces from one Orleans silo and names the slow grain method."
+status = "active"
+publishedAt = 2026-12-08
+technologies = ["C#", ".NET", "Orleans", "OpenTelemetry"]
+license = "MIT"
+ci = "workflow"
+draft = true
