@@ -1,42 +1,69 @@
 using System.Net;
-using System.Net.Sockets;
 using Flow.Cluster;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OpenTelemetry.Trace;
 
-if (args.Length != 1 || !Uri.TryCreate(args[0], UriKind.Absolute, out var board))
+if (!ClusterArgs.TryParse(args, out var config, out var error))
 {
-    Console.Error.WriteLine("usage: Cluster <board-url>");
+    Console.Error.WriteLine(error);
     return 2;
 }
 
 var builder = Host.CreateApplicationBuilder();
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
-builder.UseOrleans(silo => silo
-    .UseLocalhostClustering(siloPort: FreePort(), gatewayPort: FreePort())
-    .AddActivityPropagation());
+builder.Services.AddSingleton(config);
+
+if (config.Role == ProcessRole.Silo)
+{
+    builder.UseOrleans(silo => silo
+        .UseLocalhostClustering(
+            siloPort: config.SiloPort,
+            gatewayPort: config.GatewayPort,
+            primarySiloEndpoint: new IPEndPoint(IPAddress.Loopback, config.PrimaryPort),
+            serviceId: ClusterIds.ServiceId,
+            clusterId: ClusterIds.ClusterId)
+        .AddActivityPropagation());
+}
+else
+{
+    builder.UseOrleansClient(client => client.UseLocalhostClustering(
+        gatewayPort: config.GatewayPort,
+        serviceId: ClusterIds.ServiceId,
+        clusterId: ClusterIds.ClusterId));
+}
+
 builder.Services.AddOpenTelemetry()
     .WithTracing(tracing => tracing
         .AddSource("Microsoft.Orleans.Application")
-        .AddSource("Microsoft.Orleans.Runtime")
+        .AddSource(FlowTrace.SourceName)
         .AddOtlpExporter(options =>
         {
             options.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf;
-            options.Endpoint = new Uri(board.AbsoluteUri.TrimEnd('/') + "/v1/traces");
+            options.Endpoint = new Uri(config.Board.AbsoluteUri.TrimEnd('/') + "/v1/traces");
         }));
 
 using var host = builder.Build();
-await host.StartAsync();
 try
 {
-    var client = host.Services.GetRequiredService<IClusterClient>();
-    var grain = client.GetGrain<ILingerGrain>(0);
-    for (var call = 0; call < 5; call++)
-        await grain.Linger();
-    if (!host.Services.GetRequiredService<TracerProvider>().ForceFlush(10_000))
-        return 1;
+    await host.StartAsync();
+    if (config.Role == ProcessRole.Silo)
+    {
+        await SiloStartup.Join(host.Services);
+        await host.WaitForShutdownAsync();
+    }
+    else
+    {
+        var status = await GatewayWork.Run(host.Services);
+        using var server = StatusServer.Start(config.StatusUrl!, status);
+        await host.WaitForShutdownAsync();
+    }
+}
+catch (Exception caught)
+{
+    Console.Error.WriteLine(caught);
+    return 1;
 }
 finally
 {
@@ -44,12 +71,3 @@ finally
 }
 
 return 0;
-
-static int FreePort()
-{
-    var listener = new TcpListener(IPAddress.Loopback, 0);
-    listener.Start();
-    var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-    listener.Stop();
-    return port;
-}

@@ -11,37 +11,6 @@ namespace FlowTests;
 
 public sealed class BoardHomeTest
 {
-    [Fact]
-    public async Task Home_and_board_name_the_slow_method()
-    {
-        var cancel = TestContext.Current.CancellationToken;
-        var root = ProjectRoot();
-        AssertNoZipkin(root);
-
-        var boardProject = Path.Combine(root, "src", "Board", "Board.csproj");
-        var clusterProject = Path.Combine(root, "src", "Cluster", "Cluster.csproj");
-        Assert.True(File.Exists(boardProject), "the board project does not exist");
-        Assert.True(File.Exists(clusterProject), "the cluster project does not exist");
-
-        var board = $"http://127.0.0.1:{FreePort()}";
-        await using var boardProcess = Start(root, boardProject, board);
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
-        await WaitForBoard(http, board, boardProcess, cancel);
-
-        await using var clusterProcess = Start(root, clusterProject, board);
-        var code = await clusterProcess.WaitAsync(TimeSpan.FromSeconds(90), cancel);
-        Assert.True(code == 0, clusterProcess.Transcript);
-
-        var card = await ReadCard(http, board, cancel);
-        var html = await http.GetStringAsync($"{board}/", cancel);
-        Assert.NotNull(card.Method);
-        Assert.NotNull(card.P95Milliseconds);
-        Assert.EndsWith("/Linger", card.Method);
-        Assert.True(card.P95Milliseconds > 400, $"p95 was {card.P95Milliseconds}");
-        Assert.Contains(card.Method, html);
-        Assert.Contains(card.P95Milliseconds.Value.ToString("0.0", CultureInfo.InvariantCulture), html);
-    }
-
     [Fact(Timeout = 600_000)]
     public async Task Ten_by_five_cluster_shows_the_injections()
     {

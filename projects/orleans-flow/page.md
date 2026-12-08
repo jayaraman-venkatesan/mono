@@ -1,5 +1,7 @@
 # Orleans flow
 
-An SRE builds this project, starts one silo, and starts the board. The silo calls one grain method that sleeps. The silo exports spans with the stock OpenTelemetry OTLP HTTP protobuf exporter. The board accepts those spans at `POST /v1/traces` and keeps them in one bounded list.
+An SRE starts the board and ten silos. Each silo hosts the same five domains: catalog, inventory, messaging, checkout, and orders. One gateway process joins them and serves cluster status at `GET /status`.
 
-`GET /` is the river. The slow-method card names a method when at least three of its spans have a p95 over 400 ms. When another method is present, that p95 also has to be at least three times the next method. One qualifying method still produces the card. `GET /board` returns the same method and the same p95 as JSON.
+The cluster reads an injection file. The catalog projection sleeps 1200 ms on every key. One inventory key is called more than the others. JetStream keeps one consumer pending above an idle consumer. Checkout traces skip one step. An order grain keeps a journal version the later lag card can read. The board never reads the injection file.
+
+The board accepts stock OTLP HTTP protobuf at `POST /v1/traces` and keeps one bounded span list. `GET /` and `GET /board` name the slow method when at least three of its spans have a p95 over 400 ms. When another method is present, that p95 also has to be at least three times the next method. The page has no card yet for the hot key, the backlog, or the missing checkout step.
