@@ -42,9 +42,7 @@ internal static class RiverPage
         Assert.Equal(
             ["method", "p95Milliseconds", "stages", "missing", "saturation", "map"],
             doc.RootElement.EnumerateObject().Select(property => property.Name).ToArray());
-        Assert.Equal(
-            ["key", "p95Milliseconds", "consumer", "pending"],
-            doc.RootElement.GetProperty("saturation").EnumerateObject().Select(property => property.Name).ToArray());
+        AssertSaturationNames(doc.RootElement.GetProperty("saturation"));
         foreach (var stage in doc.RootElement.GetProperty("stages").EnumerateArray())
         {
             Assert.Equal(
@@ -101,6 +99,16 @@ internal static class RiverPage
             Assert.Contains($"data-from=\"{edge.From}\"", map, StringComparison.Ordinal);
             Assert.Contains($"data-to=\"{edge.To}\"", map, StringComparison.Ordinal);
         }
+    }
+
+    internal static void AssertSaturationNames(JsonElement saturation)
+    {
+        var names = saturation.EnumerateObject().Select(property => property.Name).ToArray();
+        Assert.Equal(4, names.Length);
+        Assert.Equal("key", names[0]);
+        Assert.Equal("p95Milliseconds", names[1]);
+        Assert.Equal("consumer", names[2]);
+        Assert.Equal("pending", names[3]);
     }
 
     static StageRow[] Rows(string html)

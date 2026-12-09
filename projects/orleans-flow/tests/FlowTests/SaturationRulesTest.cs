@@ -133,10 +133,7 @@ public sealed class SaturationRulesTest
         Assert.Equal(
             ["method", "p95Milliseconds", "stages", "missing", "saturation", "map"],
             doc.RootElement.EnumerateObject().Select(property => property.Name).ToArray());
-        var saturation = doc.RootElement.GetProperty("saturation");
-        Assert.Equal(
-            ["key", "p95Milliseconds", "consumer", "pending"],
-            saturation.EnumerateObject().Select(property => property.Name).ToArray());
+        RiverPage.AssertSaturationNames(doc.RootElement.GetProperty("saturation"));
         Assert.NotNull(body.Map);
         var edges = doc.RootElement.GetProperty("map").EnumerateArray().ToArray();
         Assert.Equal(body.Map.Length, edges.Length);
