@@ -77,7 +77,7 @@ static class SlowMethod
         MethodRank? next = null;
         foreach (var (name, samples) in groups)
         {
-            var rank = new MethodRank(name, samples.Count, Round1(Percentile(samples, 0.95)));
+            var rank = new MethodRank(name, samples.Count, SpanStats.Round1(SpanStats.Percentile(samples, 0.95)));
             if (top is null || rank.P95 > top.P95)
             {
                 next = top;
@@ -96,7 +96,12 @@ static class SlowMethod
         return new SlowMethodCard(top.Name, top.P95);
     }
 
-    static double Percentile(List<double> samples, double p)
+    sealed record MethodRank(string Name, int Count, double P95);
+}
+
+static class SpanStats
+{
+    public static double Percentile(List<double> samples, double p)
     {
         var ordered = samples.ToArray();
         Array.Sort(ordered);
@@ -106,8 +111,16 @@ static class SlowMethod
         return ordered[index];
     }
 
-    static double Round1(double value) =>
-        double.Parse(value.ToString("0.0", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+    public static double Median(List<double> samples)
+    {
+        var ordered = samples.ToArray();
+        Array.Sort(ordered);
+        var mid = ordered.Length / 2;
+        if (ordered.Length % 2 == 1)
+            return ordered[mid];
+        return (ordered[mid - 1] + ordered[mid]) / 2;
+    }
 
-    sealed record MethodRank(string Name, int Count, double P95);
+    public static double Round1(double value) =>
+        double.Parse(value.ToString("0.0", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
 }
