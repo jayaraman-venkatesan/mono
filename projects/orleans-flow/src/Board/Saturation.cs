@@ -57,7 +57,7 @@ static class HotKey
                     others.Add(other.P95);
             }
 
-            if (others.Count == 0 || rank.P95 < SpanStats.Round1(SpanStats.Median(others)) * P95Factor)
+            if (others.Count == 0 || rank.P95 < SpanStats.Median(others) * P95Factor)
                 continue;
             if (best is null || rank.P95 > best.P95 || (rank.P95 == best.P95 && string.CompareOrdinal(rank.Name, best.Name) < 0))
                 best = rank;
