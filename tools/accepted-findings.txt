@@ -1,2 +1,7 @@
 # Reviewed false positives, one object:rule:line from scan.py on each line. The object id stays the same when an
 # import rewrites history, so one entry covers the source and the imported copy.
+# Saturation field lists in earlier commits on feature/orleans-flow-s4. The matched span is a latency
+# field name beside a field called key. It is not a credential. Later commits list each field alone.
+2f5d08c84e414cff38ec3843522b2f081d076509:generic-api-key:118
+3264ce4550aa4f4e1002b15d49833eaae5687a9f:generic-api-key:138
+96594504461379a72018669372afb361bc1ca35c:generic-api-key:46

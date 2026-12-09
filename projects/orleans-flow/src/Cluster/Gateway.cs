@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using OpenTelemetry.Trace;
 
 namespace Flow.Cluster;
 
@@ -43,7 +45,11 @@ static class GatewayWork
         {
             var projections = new Task[5];
             for (var index = 0; index < projections.Length; index++)
-                projections[index] = grains.GetGrain<IProjectionGrain>(index.ToString(CultureInfo.InvariantCulture)).Project();
+            {
+                var key = index.ToString(CultureInfo.InvariantCulture);
+                projections[index] = Call("catalog", () => grains.GetGrain<IProjectionGrain>(key).Project());
+            }
+
             await Task.WhenAll(projections);
         }
 
@@ -51,16 +57,28 @@ static class GatewayWork
         var hotCalls = 0;
         if (config.Injections.HotGrain)
         {
-            var plan = new (string Key, int Times)[] { ("a", 1), ("b", 1), ("c", 8) };
-            foreach (var (key, times) in plan)
+            foreach (var key in new[] { "a", "b" })
             {
-                var count = 0;
-                for (var call = 0; call < times; call++)
-                    count = await grains.GetGrain<IHotGrain>(key).Touch();
+                for (var call = 0; call < 2; call++)
+                {
+                    var count = await Call("inventory", () => grains.GetGrain<IHotGrain>(key).Touch(), key);
+                    if (count > hotCalls)
+                    {
+                        hotCalls = count;
+                        hotKey = key;
+                    }
+                }
+            }
+
+            var queued = new Task<int>[20];
+            for (var call = 0; call < queued.Length; call++)
+                queued[call] = Call("inventory", () => grains.GetGrain<IHotGrain>("c").Touch(), "c");
+            foreach (var count in await Task.WhenAll(queued))
+            {
                 if (count > hotCalls)
                 {
                     hotCalls = count;
-                    hotKey = key;
+                    hotKey = "c";
                 }
             }
         }
@@ -68,7 +86,7 @@ static class GatewayWork
         ConsumerSnapshot[] snapshots = [];
         if (config.Injections.Backlog)
         {
-            await grains.GetGrain<IInboxGrain>("inbox").Touch();
+            await Call("messaging", () => grains.GetGrain<IInboxGrain>("inbox").Touch());
             snapshots = await Backlog.Open(config.NatsUrl);
         }
         var consumers = new ConsumerView[snapshots.Length];
@@ -81,6 +99,9 @@ static class GatewayWork
         await order.Append("opened");
         await order.Append("recorded");
         var version = await order.Version();
+        var traces = services.GetRequiredService<TracerProvider>();
+        if (!traces.ForceFlush(10_000))
+            throw new InvalidOperationException("gateway trace flush failed");
 
         return new ClusterStatus(
             silos,
@@ -98,13 +119,31 @@ static class GatewayWork
         CheckoutResult? skipped = null;
         for (var index = 0; index < traces; index++)
         {
-            var result = await grains.GetGrain<ICheckoutGrain>(index.ToString(CultureInfo.InvariantCulture))
-                .Run(index % 2 == 0);
+            var key = index.ToString(CultureInfo.InvariantCulture);
+            var result = await Call("checkout", () => grains.GetGrain<ICheckoutGrain>(key).Run(index % 2 == 0));
             if (index % 2 == 0)
                 skipped = result;
         }
 
         return skipped ?? throw new InvalidOperationException("checkout traces did not run");
+    }
+
+    static async Task Call(string peer, Func<Task> body)
+    {
+        using var activity = FlowTrace.Source.StartActivity("call", ActivityKind.Client);
+        activity?.SetTag(FlowTrace.Service, "gateway");
+        activity?.SetTag(FlowTrace.Peer, peer);
+        await body();
+    }
+
+    static async Task<T> Call<T>(string peer, Func<Task<T>> body, string? key = null)
+    {
+        using var activity = FlowTrace.Source.StartActivity("call", ActivityKind.Client);
+        activity?.SetTag(FlowTrace.Service, "gateway");
+        activity?.SetTag(FlowTrace.Peer, peer);
+        if (key is not null)
+            activity?.SetTag(FlowTrace.Key, key);
+        return await body();
     }
 
     static async Task<SiloView[]> WaitForSilos(IManagementGrain management, IRosterGrain roster)

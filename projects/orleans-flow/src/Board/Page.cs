@@ -11,13 +11,24 @@ sealed record BoardView(
     string? Method,
     double? P95Milliseconds,
     IReadOnlyList<StageView> Stages,
-    string? Missing);
+    string? Missing,
+    SaturationView? Saturation = null,
+    IReadOnlyList<EdgeView>? Map = null);
 
 static class Page
 {
     static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    public static BoardView From(IReadOnlyList<StoredSpan> spans) => River.Read(spans, DateTimeOffset.UtcNow);
+    public static BoardView From(IReadOnlyList<StoredSpan> spans, IReadOnlyList<ConsumerPending> consumers)
+    {
+        var hot = HotKey.Detect(spans);
+        var backed = PendingConsumer.Detect(consumers);
+        return River.Read(spans, DateTimeOffset.UtcNow) with
+        {
+            Saturation = new SaturationView(hot?.Name, hot?.P95Milliseconds, backed?.Name, backed?.Pending),
+            Map = ServiceMap.Read(spans),
+        };
+    }
 
     public static string Html(BoardView view)
     {
@@ -50,9 +61,26 @@ static class Page
                 .Append("</span></li>");
         }
 
+        var saturation = view.Saturation ?? new SaturationView(null, null, null, null);
+        var edges = new StringBuilder();
+        foreach (var edge in view.Map ?? [])
+        {
+            var from = WebUtility.HtmlEncode(edge.From);
+            var to = WebUtility.HtmlEncode(edge.To);
+            edges.Append("<div class=\"edge\" data-from=\"")
+                .Append(from)
+                .Append("\" data-to=\"")
+                .Append(to)
+                .Append("\">")
+                .Append(from)
+                .Append(" → ")
+                .Append(to)
+                .Append("</div>");
+        }
+
         return "<!DOCTYPE html><html><head><title>Orleans flow</title><style>"
             + "body{font:16px/1.4 sans-serif;margin:2rem;color:#1c1917;background:#fafaf9}"
-            + "h1{font-size:1.5rem;margin:0 0 1rem}"
+            + "h1{font-size:1.5rem;margin:1.5rem 0 .75rem}h1:first-of-type{margin-top:0}"
             + "ol{list-style:none;padding:0;margin:0 0 1.5rem}"
             + ".stage{display:grid;grid-template-columns:minmax(12rem,28rem) 1fr 5rem;gap:.75rem;align-items:center;margin:.4rem 0}"
             + ".name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
@@ -60,6 +88,12 @@ static class Page
             + ".stage.slow .bar{background:#c2410c}"
             + ".p95{text-align:right;font-variant-numeric:tabular-nums}"
             + ".chip{display:inline-block;background:#fde68a;border-radius:999px;padding:.15rem .7rem}"
+            + ".cards{display:flex;gap:1rem;flex-wrap:wrap;margin:0 0 1.5rem}"
+            + ".card{background:#fff;border:1px solid #d6d3d1;border-radius:.6rem;padding:.8rem 1rem;min-width:14rem}"
+            + ".card span{display:block;color:#57534e;font-size:.8rem;text-transform:uppercase}"
+            + ".card p{margin:.15rem 0;font-size:1.35rem;font-weight:600}"
+            + "#service-map{display:flex;flex-wrap:wrap;gap:.5rem}"
+            + ".edge{background:#e0e7ff;color:#1e1b4b;border-radius:999px;padding:.35rem .8rem}"
             + "</style></head><body><h1>River</h1><ol id=\"stages\">"
             + stages
             + "</ol><p id=\"method\">"
@@ -68,7 +102,17 @@ static class Page
             + (view.P95Milliseconds?.ToString("0.0", CultureInfo.InvariantCulture) ?? "")
             + "</p><p id=\"missing\"><span class=\"chip\">"
             + WebUtility.HtmlEncode(view.Missing ?? "")
-            + "</span></p></body></html>";
+            + "</span></p><h1>Saturation</h1><div class=\"cards\"><div class=\"card\"><span>Hot key</span><p id=\"hot-key\">"
+            + WebUtility.HtmlEncode(saturation.Key ?? "")
+            + "</p><p id=\"hot-p95\">"
+            + (saturation.P95Milliseconds?.ToString("0.0", CultureInfo.InvariantCulture) ?? "")
+            + "</p></div><div class=\"card\"><span>Consumer</span><p id=\"consumer\">"
+            + WebUtility.HtmlEncode(saturation.Consumer ?? "")
+            + "</p><p id=\"pending\">"
+            + (saturation.Pending?.ToString(CultureInfo.InvariantCulture) ?? "")
+            + "</p></div></div><h1>Service map</h1><section id=\"service-map\">"
+            + edges
+            + "</section></body></html>";
     }
 
     public static string Json(BoardView view) => JsonSerializer.Serialize(view, JsonOptions);
