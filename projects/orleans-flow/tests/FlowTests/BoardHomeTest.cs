@@ -48,7 +48,7 @@ public sealed class BoardHomeTest
         var children = new List<Child>();
         try
         {
-            var boardProcess = Start(root, boardProject, true, board);
+            var boardProcess = Start(root, boardProject, true, board, monitorUrl);
             children.Add(boardProcess);
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
             await WaitForBoard(http, board, boardProcess, cancel);
@@ -118,7 +118,7 @@ public sealed class BoardHomeTest
             }
 
             Assert.False(string.IsNullOrEmpty(status.HotKey));
-            Assert.True(status.HotCalls > 1, $"hot calls were {status.HotCalls}");
+            Assert.True(status.HotCalls >= 10, $"hot calls were {status.HotCalls}");
             Assert.NotNull(status.Consumers);
             Assert.True(status.Consumers.Length >= 2);
             Assert.True(status.Consumers.Max(item => item.Pending) > status.Consumers.Min(item => item.Pending));
@@ -132,6 +132,15 @@ public sealed class BoardHomeTest
             using var monitorDoc = JsonDocument.Parse(monitor);
             var consumers = CountConsumers(monitorDoc.RootElement);
             Assert.True(consumers > 0, $"monitor URL has no consumers: {monitor}");
+            var ranked = MonitorConsumers(monitorDoc.RootElement)
+                .OrderByDescending(item => item.Pending)
+                .ThenBy(item => item.Name, StringComparer.Ordinal)
+                .ToArray();
+            Assert.True(ranked.Length >= 2, $"monitor URL has no consumers: {monitor}");
+            Assert.True(ranked[0].Pending >= 30, $"pending was {ranked[0].Pending}");
+            Assert.True(
+                ranked[0].Pending >= 3 * ranked[1].Pending,
+                $"pending {ranked[0].Pending} vs next {ranked[1].Pending}");
 
             var (river, html, boardJson) = await ReadRiver(http, board, cancel);
             Assert.NotNull(river.Method);
@@ -163,6 +172,54 @@ public sealed class BoardHomeTest
             Assert.Contains(river.P95Milliseconds.Value.ToString("0.0", CultureInfo.InvariantCulture), html, StringComparison.Ordinal);
             Assert.Contains(river.Missing!, html, StringComparison.Ordinal);
             RiverPage.AssertAgree(html, boardJson);
+
+            string page;
+            (page, boardJson) = await ReadSaturation(http, board, status.HotKey!, ranked[0].Name, cancel);
+            var view = JsonSerializer.Deserialize<BoardBody>(boardJson);
+            Assert.NotNull(view);
+            Assert.NotNull(view.Saturation);
+            Assert.Equal(status.HotKey, view.Saturation.Key);
+            Assert.NotNull(view.Saturation.P95Milliseconds);
+            Assert.Equal(ranked[0].Name, view.Saturation.Consumer);
+            Assert.Equal(ranked[0].Pending, view.Saturation.Pending);
+            Assert.Equal(view.Saturation.Key, RiverPage.Text(page, "hot-key"));
+            Assert.Equal(
+                view.Saturation.P95Milliseconds.Value.ToString("0.0", CultureInfo.InvariantCulture),
+                RiverPage.Text(page, "hot-p95"));
+            Assert.Equal(view.Saturation.Consumer, RiverPage.Text(page, "consumer"));
+            Assert.Equal(ranked[0].Pending.ToString(CultureInfo.InvariantCulture), RiverPage.Text(page, "pending"));
+            Assert.Equal(river.Method, view.Method);
+            Assert.Equal(river.Missing, view.Missing);
+            Assert.NotNull(view.Stages);
+            Assert.Contains(view.Stages, stage => stage.Method == river.Method);
+            Assert.Contains(view.Stages, stage => stage.Method == river.Missing);
+            Assert.Contains(river.Method!, page, StringComparison.Ordinal);
+            Assert.Contains(river.Missing!, page, StringComparison.Ordinal);
+            Assert.Contains("id=\"stages\"", page, StringComparison.Ordinal);
+
+            Assert.NotNull(view.Map);
+            Assert.Contains(view.Map, edge => edge.From == "gateway" && edge.To == "inventory");
+            Assert.Contains(view.Map, edge => edge.From == "checkout" && edge.To == "orders");
+            Assert.Contains(view.Map, edge => edge.From == "gateway" && edge.To == "catalog");
+            Assert.Contains(view.Map, edge => edge.From == "gateway" && edge.To == "messaging");
+            Assert.Contains(view.Map, edge => edge.From == "gateway" && edge.To == "checkout");
+            var map = RiverPage.Section(page, "service-map");
+            foreach (var edge in view.Map)
+            {
+                Assert.NotEqual(status.HotKey, edge.From);
+                Assert.NotEqual(status.HotKey, edge.To);
+                Assert.NotEqual(status.SkippedStep, edge.From);
+                Assert.NotEqual(status.SkippedStep, edge.To);
+                Assert.NotEqual(ranked[0].Name, edge.From);
+                Assert.NotEqual(ranked[0].Name, edge.To);
+                Assert.Contains($"data-from=\"{edge.From}\"", map, StringComparison.Ordinal);
+                Assert.Contains($"data-to=\"{edge.To}\"", map, StringComparison.Ordinal);
+            }
+
+            Assert.DoesNotContain($"\"{status.HotKey}\"", map, StringComparison.Ordinal);
+            Assert.DoesNotContain(status.SkippedStep!, map, StringComparison.Ordinal);
+            Assert.DoesNotContain(ranked[0].Name, map, StringComparison.Ordinal);
+            RiverPage.AssertAgree(page, boardJson);
         }
         finally
         {
@@ -338,6 +395,78 @@ public sealed class BoardHomeTest
 
         Assert.Fail($"gateway status did not report ten silos: {last?.Message} {body} {gateway.Transcript}");
         throw new InvalidOperationException();
+    }
+
+    static async Task<(string Html, string Json)> ReadSaturation(
+        HttpClient http,
+        string board,
+        string hotKey,
+        string consumer,
+        CancellationToken cancel)
+    {
+        var until = DateTime.UtcNow + TimeSpan.FromSeconds(30);
+        string? json = null;
+        while (DateTime.UtcNow < until)
+        {
+            cancel.ThrowIfCancellationRequested();
+            json = await http.GetStringAsync($"{board}/board", cancel);
+            var html = await http.GetStringAsync($"{board}/", cancel);
+            var view = JsonSerializer.Deserialize<BoardBody>(json);
+            if (view?.Saturation?.Key == hotKey
+                && view.Saturation.Consumer == consumer
+                && view.Map is { Length: > 0 })
+                return (html, json);
+            await Task.Delay(200, cancel);
+        }
+
+        Assert.Fail($"saturation card did not name {hotKey} and {consumer}: {json}");
+        throw new InvalidOperationException();
+    }
+
+    static (string Name, long Pending)[] MonitorConsumers(JsonElement element)
+    {
+        var found = new List<(string Name, long Pending)>();
+        Walk(element, found);
+        return found.ToArray();
+
+        static void Walk(JsonElement node, List<(string Name, long Pending)> found)
+        {
+            if (node.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var property in node.EnumerateObject())
+                {
+                    if (property.NameEquals("consumer_detail") && property.Value.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var item in property.Value.EnumerateArray())
+                        {
+                            var name = item.TryGetProperty("name", out var named) ? named.GetString() ?? "" : "";
+                            if (name.Length > 0)
+                                found.Add((name, ReadLong(item, "num_pending")));
+                        }
+                    }
+                    else
+                    {
+                        Walk(property.Value, found);
+                    }
+                }
+            }
+            else if (node.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in node.EnumerateArray())
+                    Walk(item, found);
+            }
+        }
+    }
+
+    static long ReadLong(JsonElement item, string name)
+    {
+        if (!item.TryGetProperty(name, out var value))
+            return 0;
+        if (value.TryGetInt64(out var whole))
+            return whole;
+        if (value.TryGetDouble(out var number))
+            return (long)number;
+        return 0;
     }
 
     static int CountConsumers(JsonElement element)

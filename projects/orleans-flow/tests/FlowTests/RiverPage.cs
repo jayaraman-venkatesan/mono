@@ -16,6 +16,24 @@ internal sealed record RiverBody(
     [property: JsonPropertyName("stages")] StageBody[]? Stages,
     [property: JsonPropertyName("missing")] string? Missing);
 
+internal sealed record SaturationBody(
+    [property: JsonPropertyName("key")] string? Key,
+    [property: JsonPropertyName("p95Milliseconds")] double? P95Milliseconds,
+    [property: JsonPropertyName("consumer")] string? Consumer,
+    [property: JsonPropertyName("pending")] long? Pending);
+
+internal sealed record EdgeBody(
+    [property: JsonPropertyName("from")] string? From,
+    [property: JsonPropertyName("to")] string? To);
+
+internal sealed record BoardBody(
+    [property: JsonPropertyName("method")] string? Method,
+    [property: JsonPropertyName("p95Milliseconds")] double? P95Milliseconds,
+    [property: JsonPropertyName("stages")] StageBody[]? Stages,
+    [property: JsonPropertyName("missing")] string? Missing,
+    [property: JsonPropertyName("saturation")] SaturationBody? Saturation,
+    [property: JsonPropertyName("map")] EdgeBody[]? Map);
+
 internal static class RiverPage
 {
     public static void AssertAgree(string html, string json)
@@ -75,7 +93,21 @@ internal static class RiverPage
         return rows.ToArray();
     }
 
-    static string Text(string html, string id)
+    internal static string Section(string html, string id)
+    {
+        var marker = $"id=\"{id}\"";
+        var start = html.IndexOf(marker, StringComparison.Ordinal);
+        Assert.True(start >= 0, id);
+        var tagStart = html.LastIndexOf('<', start);
+        var tagEnd = html.IndexOfAny([' ', '>'], tagStart + 1);
+        var tag = html[(tagStart + 1)..tagEnd];
+        var open = html.IndexOf('>', start);
+        var close = html.IndexOf("</" + tag + ">", open, StringComparison.Ordinal);
+        Assert.True(close > open, id);
+        return html[(open + 1)..close];
+    }
+
+    internal static string Text(string html, string id)
     {
         var marker = $"id=\"{id}\"";
         var start = html.IndexOf(marker, StringComparison.Ordinal);
