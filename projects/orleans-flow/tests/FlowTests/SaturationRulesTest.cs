@@ -30,6 +30,26 @@ public sealed class SaturationRulesTest
     }
 
     [Fact(Timeout = 180_000)]
+    public async Task Hot_key_at_twice_the_other_median_p95_is_named()
+    {
+        var cancel = TestContext.Current.CancellationToken;
+        var posted = new Posted();
+        posted.Keys(ColdA, 4, 8.0, OtelSpan.Types.SpanKind.Client);
+        posted.Keys(ColdB, 4, 8.5, OtelSpan.Types.SpanKind.Client);
+        posted.Keys(Hot, 20, 16.5, OtelSpan.Types.SpanKind.Client);
+        var (body, html, _) = await Post(posted.Request, cancel);
+        Assert.Equal(Hot, body.Saturation?.Key);
+        Assert.Equal(16.5, body.Saturation?.P95Milliseconds);
+        Assert.Equal("16.5", RiverPage.Text(html, "hot-p95"));
+
+        var under = new Posted();
+        under.Keys(ColdA, 4, 8.0, OtelSpan.Types.SpanKind.Client);
+        under.Keys(ColdB, 4, 8.5, OtelSpan.Types.SpanKind.Client);
+        under.Keys(Hot, 20, 16.4, OtelSpan.Types.SpanKind.Client);
+        Assert.Null((await Post(under.Request, cancel)).Body.Saturation?.Key);
+    }
+
+    [Fact(Timeout = 180_000)]
     public async Task Hot_key_stays_hidden_until_the_count_and_client_p95_bars()
     {
         var cancel = TestContext.Current.CancellationToken;
