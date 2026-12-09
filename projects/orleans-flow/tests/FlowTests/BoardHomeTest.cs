@@ -19,6 +19,7 @@ public sealed class BoardHomeTest
         var root = ProjectRoot();
         AssertNoZipkin(root);
         AssertBoardIgnoresInjections(root);
+        AssertBoardNamesMethodsFromSpans(root);
 
         await using var nats = new ContainerBuilder("nats:2.15")
             .WithCommand("-js", "-m", "8222")
@@ -132,20 +133,36 @@ public sealed class BoardHomeTest
             var consumers = CountConsumers(monitorDoc.RootElement);
             Assert.True(consumers > 0, $"monitor URL has no consumers: {monitor}");
 
-            var card = await ReadCard(http, board, cancel, TimeSpan.FromSeconds(60));
-            var html = await http.GetStringAsync($"{board}/", cancel);
-            var boardJson = await http.GetStringAsync($"{board}/board", cancel);
-            Assert.NotNull(card.Method);
-            Assert.NotNull(card.P95Milliseconds);
-            Assert.EndsWith("/Project", card.Method, StringComparison.Ordinal);
-            Assert.True(card.P95Milliseconds > 400, $"p95 was {card.P95Milliseconds}");
-            Assert.Contains(card.Method, html, StringComparison.Ordinal);
-            Assert.Contains(card.P95Milliseconds.Value.ToString("0.0", CultureInfo.InvariantCulture), html, StringComparison.Ordinal);
-            using var boardDoc = JsonDocument.Parse(boardJson);
-            Assert.Equal(
-                new[] { "method", "p95Milliseconds" },
-                boardDoc.RootElement.EnumerateObject().Select(property => property.Name).ToArray());
-            Assert.Equal(new[] { "method", "p95" }, HtmlIds(html));
+            var (river, html, boardJson) = await ReadRiver(http, board, cancel);
+            Assert.NotNull(river.Method);
+            Assert.NotNull(river.P95Milliseconds);
+            Assert.NotNull(river.Stages);
+            Assert.EndsWith("/Project", river.Method, StringComparison.Ordinal);
+            Assert.True(river.P95Milliseconds > 400, $"p95 was {river.P95Milliseconds}");
+            Assert.Equal(status.SkippedStep, river.Missing);
+            Assert.NotNull(status.CheckoutSteps);
+            Assert.True(status.CheckoutSteps.Length >= 2);
+
+            var offsets = river.Stages.Select(stage => stage.OffsetMilliseconds).ToArray();
+            var sorted = offsets.ToArray();
+            Array.Sort(sorted);
+            Assert.Equal(sorted, offsets);
+
+            var first = One(river.Stages, status.CheckoutSteps[0]);
+            var last = One(river.Stages, status.CheckoutSteps[^1]);
+            var skipped = One(river.Stages, status.SkippedStep!);
+            var read = One(river.Stages, "Flow.Cluster.IOrderGrain/Version");
+            Assert.True(first.OffsetMilliseconds < skipped.OffsetMilliseconds, $"{first.Method} {first.OffsetMilliseconds} vs {skipped.Method} {skipped.OffsetMilliseconds}");
+            Assert.True(skipped.OffsetMilliseconds < last.OffsetMilliseconds, $"{skipped.Method} {skipped.OffsetMilliseconds} vs {last.Method} {last.OffsetMilliseconds}");
+            Assert.True(last.OffsetMilliseconds < read.OffsetMilliseconds, $"{last.Method} {last.OffsetMilliseconds} vs {read.Method} {read.OffsetMilliseconds}");
+            Assert.NotEqual(read.Method, river.Missing);
+            var slow = One(river.Stages, river.Method);
+            Assert.Equal(river.P95Milliseconds, slow.P95Milliseconds);
+            Assert.Equal(slow.P95Milliseconds, river.Stages.Max(stage => stage.P95Milliseconds));
+            Assert.Contains(river.Method, html, StringComparison.Ordinal);
+            Assert.Contains(river.P95Milliseconds.Value.ToString("0.0", CultureInfo.InvariantCulture), html, StringComparison.Ordinal);
+            Assert.Contains(river.Missing!, html, StringComparison.Ordinal);
+            RiverPage.AssertAgree(html, boardJson);
         }
         finally
         {
@@ -169,6 +186,28 @@ public sealed class BoardHomeTest
         }
     }
 
+    static void AssertBoardNamesMethodsFromSpans(string root)
+    {
+        string[] forbidden =
+        [
+            "ProjectionGrain",
+            "HotGrain",
+            "InboxGrain",
+            "CheckoutGrain",
+            "OrderGrain",
+            "RosterGrain",
+            "caught-up",
+            "behind",
+        ];
+        var boardSrc = Path.Combine(root, "src", "Board");
+        foreach (var file in Directory.EnumerateFiles(boardSrc, "*.cs", SearchOption.AllDirectories))
+        {
+            var text = File.ReadAllText(file);
+            foreach (var name in forbidden)
+                Assert.DoesNotContain(name, text, StringComparison.Ordinal);
+        }
+    }
+
     static void AssertNoZipkin(string root)
     {
         IEnumerable<string> files = [];
@@ -185,7 +224,7 @@ public sealed class BoardHomeTest
         }
     }
 
-    static async Task WaitForBoard(HttpClient http, string board, Child process, CancellationToken cancel)
+    internal static async Task WaitForBoard(HttpClient http, string board, Child process, CancellationToken cancel)
     {
         var until = DateTime.UtcNow + TimeSpan.FromSeconds(60);
         Exception? last = null;
@@ -211,22 +250,38 @@ public sealed class BoardHomeTest
         Assert.Fail($"board did not answer GET /board: {last?.Message} {process.Transcript}");
     }
 
-    static async Task<CardBody> ReadCard(HttpClient http, string board, CancellationToken cancel, TimeSpan? timeout = null)
+    static async Task<(RiverBody River, string Html, string Json)> ReadRiver(HttpClient http, string board, CancellationToken cancel)
     {
-        var until = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(20));
+        var until = DateTime.UtcNow + TimeSpan.FromSeconds(30);
         string? json = null;
+        string? html = null;
         while (DateTime.UtcNow < until)
         {
             cancel.ThrowIfCancellationRequested();
             json = await http.GetStringAsync($"{board}/board", cancel);
-            var card = JsonSerializer.Deserialize<CardBody>(json);
-            if (card?.Method is { Length: > 0 } && card.P95Milliseconds is not null)
-                return card;
+            html = await http.GetStringAsync($"{board}/", cancel);
+            var river = JsonSerializer.Deserialize<RiverBody>(json);
+            if (river?.Method is { Length: > 0 }
+                && river.P95Milliseconds is not null
+                && river.Missing is { Length: > 0 }
+                && river.Stages is { Length: > 0 })
+            {
+                RiverPage.AssertAgree(html, json);
+                return (river, html, json);
+            }
+
             await Task.Delay(200, cancel);
         }
 
-        Assert.Fail($"GET /board did not name a method: {json}");
+        Assert.Fail($"GET /board did not show the river: {json}");
         throw new InvalidOperationException();
+    }
+
+    static StageBody One(IReadOnlyList<StageBody> stages, string method)
+    {
+        var found = stages.Where(stage => stage.Method == method).ToArray();
+        Assert.Single(found);
+        return found[0];
     }
 
     static async Task WaitForPort(int port, Child process, CancellationToken cancel)
@@ -307,7 +362,7 @@ public sealed class BoardHomeTest
         return count;
     }
 
-    static string[] HtmlIds(string html)
+    internal static string[] HtmlIds(string html)
     {
         const string marker = "id=\"";
         var ids = new List<string>();
@@ -325,7 +380,7 @@ public sealed class BoardHomeTest
         return ids.ToArray();
     }
 
-    static void Build(string root, string project)
+    internal static void Build(string root, string project)
     {
         var start = new ProcessStartInfo
         {
@@ -348,10 +403,10 @@ public sealed class BoardHomeTest
         Assert.True(process.ExitCode == 0, output);
     }
 
-    static Child Start(string root, string project, params string[] arguments) =>
+    internal static Child Start(string root, string project, params string[] arguments) =>
         Start(root, project, false, arguments);
 
-    static Child Start(string root, string project, bool noBuild, params string[] arguments)
+    internal static Child Start(string root, string project, bool noBuild, params string[] arguments)
     {
         var start = new ProcessStartInfo
         {
@@ -378,7 +433,7 @@ public sealed class BoardHomeTest
         return Child.Start(start);
     }
 
-    static string ProjectRoot()
+    internal static string ProjectRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null)
@@ -391,7 +446,7 @@ public sealed class BoardHomeTest
         throw new InvalidOperationException("project.toml was not found from the test output directory");
     }
 
-    static int FreePort()
+    internal static int FreePort()
     {
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
@@ -399,10 +454,6 @@ public sealed class BoardHomeTest
         listener.Stop();
         return port;
     }
-
-    sealed record CardBody(
-        [property: JsonPropertyName("method")] string? Method,
-        [property: JsonPropertyName("p95Milliseconds")] double? P95Milliseconds);
 
     sealed record StatusBody(
         [property: JsonPropertyName("silos")] SiloBody[]? Silos,
@@ -421,7 +472,7 @@ public sealed class BoardHomeTest
         [property: JsonPropertyName("name")] string? Name,
         [property: JsonPropertyName("pending")] long Pending);
 
-    sealed class Child : IAsyncDisposable
+    internal sealed class Child : IAsyncDisposable
     {
         readonly Process _process;
         readonly StringBuilder _output = new();

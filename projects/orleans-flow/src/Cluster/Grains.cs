@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using NATS.Client.Core;
 using NATS.Client.JetStream;
 using NATS.Client.JetStream.Models;
@@ -22,7 +23,7 @@ public interface IInboxGrain : IGrainWithStringKey
 
 public interface ICheckoutGrain : IGrainWithStringKey
 {
-    Task<CheckoutResult> Run();
+    Task<CheckoutResult> Run(bool skipStuckStep);
 }
 
 public interface IOrderGrain : IGrainWithStringKey
@@ -156,27 +157,46 @@ public sealed class CheckoutGrain : Grain, ICheckoutGrain
     public const int StuckIndex = 1;
 
     readonly ClusterConfig _config;
+    readonly TracerProvider _traces;
 
-    public CheckoutGrain(ClusterConfig config) => _config = config;
+    public CheckoutGrain(ClusterConfig config, TracerProvider traces)
+    {
+        _config = config;
+        _traces = traces;
+    }
 
-    public Task<CheckoutResult> Run()
+    public async Task<CheckoutResult> Run(bool skipStuckStep)
     {
         var ran = new List<string>();
         string? skipped = null;
-        for (var index = 0; index < Steps.Length; index++)
+        using (FlowTrace.Source.StartActivity("checkout", ActivityKind.Server))
         {
-            if (_config.Injections.StuckSaga && index == StuckIndex)
+            await Task.Delay(TimeSpan.FromMilliseconds(30));
+            for (var index = 0; index < Steps.Length; index++)
             {
-                skipped = Steps[index];
-                continue;
+                if (skipStuckStep && _config.Injections.StuckSaga && index == StuckIndex)
+                    skipped = Steps[index];
+                else
+                {
+                    using var activity = FlowTrace.Source.StartActivity("step");
+                    activity?.SetTag(FlowTrace.Method, Steps[index]);
+                    activity?.SetTag(FlowTrace.Step, Steps[index]);
+                    ran.Add(Steps[index]);
+                }
+
+                await Task.Delay(TimeSpan.FromMilliseconds(30));
             }
 
-            using var activity = FlowTrace.Source.StartActivity("checkout");
-            activity?.SetTag(FlowTrace.Step, Steps[index]);
-            ran.Add(Steps[index]);
+            using (var read = FlowTrace.Source.StartActivity("read"))
+            {
+                read?.SetTag(FlowTrace.Method, FlowTrace.ReadMethod);
+                await GrainFactory.GetGrain<IOrderGrain>("order-1").Version();
+            }
         }
 
-        return Task.FromResult(new CheckoutResult { Steps = ran.ToArray(), Skipped = skipped });
+        if (!_traces.ForceFlush(10_000))
+            throw new InvalidOperationException("checkout trace flush failed");
+        return new CheckoutResult { Steps = ran.ToArray(), Skipped = skipped };
     }
 }
 

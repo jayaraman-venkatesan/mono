@@ -1,0 +1,116 @@
+using System.Globalization;
+using System.Net;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace FlowTests;
+
+internal sealed record StageBody(
+    [property: JsonPropertyName("method")] string? Method,
+    [property: JsonPropertyName("offsetMilliseconds")] double OffsetMilliseconds,
+    [property: JsonPropertyName("p95Milliseconds")] double P95Milliseconds);
+
+internal sealed record RiverBody(
+    [property: JsonPropertyName("method")] string? Method,
+    [property: JsonPropertyName("p95Milliseconds")] double? P95Milliseconds,
+    [property: JsonPropertyName("stages")] StageBody[]? Stages,
+    [property: JsonPropertyName("missing")] string? Missing);
+
+internal static class RiverPage
+{
+    public static void AssertAgree(string html, string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        Assert.Equal(
+            ["method", "p95Milliseconds", "stages", "missing"],
+            doc.RootElement.EnumerateObject().Select(property => property.Name).ToArray());
+        foreach (var stage in doc.RootElement.GetProperty("stages").EnumerateArray())
+        {
+            Assert.Equal(
+                ["method", "offsetMilliseconds", "p95Milliseconds"],
+                stage.EnumerateObject().Select(property => property.Name).ToArray());
+        }
+
+        var river = JsonSerializer.Deserialize<RiverBody>(json);
+        Assert.NotNull(river);
+        Assert.NotNull(river.Stages);
+        Assert.Equal(["stages", "method", "p95", "missing"], BoardHomeTest.HtmlIds(html));
+        var rows = Rows(html);
+        Assert.Equal(river.Stages.Length, rows.Length);
+        for (var index = 0; index < rows.Length; index++)
+        {
+            var stage = river.Stages[index];
+            var row = rows[index];
+            Assert.Equal(stage.Method, row.Method);
+            Assert.Equal(stage.P95Milliseconds.ToString("0.0", CultureInfo.InvariantCulture), row.P95);
+            var max = river.Stages.Max(item => item.P95Milliseconds);
+            var width = max <= 0 ? 0 : (int)Math.Round(stage.P95Milliseconds / max * 100);
+            Assert.Equal(width, row.Width);
+            Assert.Equal(river.Method is not null && stage.Method == river.Method, row.Slow);
+        }
+
+        Assert.Equal(river.Method ?? "", Text(html, "method"));
+        Assert.Equal(river.P95Milliseconds?.ToString("0.0", CultureInfo.InvariantCulture) ?? "", Text(html, "p95"));
+        Assert.Equal(river.Missing ?? "", Text(html, "missing"));
+    }
+
+    static StageRow[] Rows(string html)
+    {
+        var rows = new List<StageRow>();
+        var index = 0;
+        while ((index = html.IndexOf("<li", index, StringComparison.Ordinal)) >= 0)
+        {
+            var end = html.IndexOf("</li>", index, StringComparison.Ordinal);
+            Assert.True(end > index);
+            var item = html[index..end];
+            var p95 = Attr(item, "data-p95");
+            rows.Add(new StageRow(
+                Attr(item, "data-method"),
+                p95,
+                Width(item),
+                item.Contains("class=\"stage slow", StringComparison.Ordinal)));
+            index = end + 5;
+        }
+
+        return rows.ToArray();
+    }
+
+    static string Text(string html, string id)
+    {
+        var marker = $"id=\"{id}\"";
+        var start = html.IndexOf(marker, StringComparison.Ordinal);
+        Assert.True(start >= 0, id);
+        var open = html.IndexOf('>', start);
+        var close = html.IndexOf("</", open, StringComparison.Ordinal);
+        var inner = html[(open + 1)..close];
+        while (inner.IndexOf('<', StringComparison.Ordinal) is var tag && tag >= 0)
+        {
+            var tagEnd = inner.IndexOf('>', tag);
+            inner = inner.Remove(tag, tagEnd - tag + 1);
+        }
+
+        return WebUtility.HtmlDecode(inner.Trim());
+    }
+
+    static string Attr(string tag, string name)
+    {
+        var marker = $"{name}=\"";
+        var start = tag.IndexOf(marker, StringComparison.Ordinal);
+        Assert.True(start >= 0, name);
+        start += marker.Length;
+        var end = tag.IndexOf('"', start);
+        return WebUtility.HtmlDecode(tag[start..end]);
+    }
+
+    static int Width(string tag)
+    {
+        const string marker = "width:";
+        var start = tag.IndexOf(marker, StringComparison.Ordinal);
+        Assert.True(start >= 0);
+        start += marker.Length;
+        var end = tag.IndexOf('%', start);
+        return int.Parse(tag[start..end], CultureInfo.InvariantCulture);
+    }
+
+    readonly record struct StageRow(string Method, string P95, int Width, bool Slow);
+}

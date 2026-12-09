@@ -58,6 +58,7 @@ static class FlowTrace
     public const string Step = "flow.step";
     public const string Method = "rpc.method";
     public const string ProjectionMethod = "Flow.Cluster.IProjectionGrain/Project";
+    public const string ReadMethod = "Flow.Cluster.IOrderGrain/Version";
     public static readonly System.Diagnostics.ActivitySource Source = new(SourceName);
 }
 

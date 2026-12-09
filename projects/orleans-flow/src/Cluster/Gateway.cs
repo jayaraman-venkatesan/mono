@@ -75,7 +75,8 @@ static class GatewayWork
         for (var index = 0; index < snapshots.Length; index++)
             consumers[index] = new ConsumerView(snapshots[index].Name, snapshots[index].Pending);
 
-        var checkout = await grains.GetGrain<ICheckoutGrain>("checkout").Run();
+        await grains.GetGrain<IOrderGrain>("order-1").Version();
+        var checkout = await RunCheckouts(grains);
         var order = grains.GetGrain<IOrderGrain>("order-1");
         await order.Append("opened");
         await order.Append("recorded");
@@ -89,6 +90,21 @@ static class GatewayWork
             checkout.Steps,
             checkout.Skipped,
             version);
+    }
+
+    static async Task<CheckoutResult> RunCheckouts(IGrainFactory grains)
+    {
+        const int traces = 8;
+        CheckoutResult? skipped = null;
+        for (var index = 0; index < traces; index++)
+        {
+            var result = await grains.GetGrain<ICheckoutGrain>(index.ToString(CultureInfo.InvariantCulture))
+                .Run(index % 2 == 0);
+            if (index % 2 == 0)
+                skipped = result;
+        }
+
+        return skipped ?? throw new InvalidOperationException("checkout traces did not run");
     }
 
     static async Task<SiloView[]> WaitForSilos(IManagementGrain management, IRosterGrain roster)
