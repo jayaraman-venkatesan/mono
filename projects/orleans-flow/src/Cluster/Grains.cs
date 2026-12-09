@@ -78,6 +78,7 @@ public sealed class ProjectionGrain : Grain, IProjectionGrain
         using (var activity = FlowTrace.Source.StartActivity("Project"))
         {
             activity?.SetTag(FlowTrace.Method, FlowTrace.ProjectionMethod);
+            activity?.SetTag(FlowTrace.Service, "catalog");
             await Task.Delay(TimeSpan.FromMilliseconds(1200));
         }
 
@@ -90,10 +91,15 @@ public sealed class HotGrain : Grain, IHotGrain
 {
     int _calls;
 
-    public Task<int> Touch()
+    public async Task<int> Touch()
     {
+        using var activity = FlowTrace.Source.StartActivity("touch");
+        activity?.SetTag(FlowTrace.Method, "Flow.Cluster.IHotGrain/Touch");
+        activity?.SetTag(FlowTrace.Key, this.GetPrimaryKeyString());
+        activity?.SetTag(FlowTrace.Service, "inventory");
+        await Task.Delay(TimeSpan.FromMilliseconds(40));
         _calls++;
-        return Task.FromResult(_calls);
+        return _calls;
     }
 }
 
@@ -105,7 +111,7 @@ public sealed class InboxGrain : Grain, IInboxGrain
 public static class Backlog
 {
     public const string Stream = "ORDERS";
-    public const int Messages = 4;
+    public const int Messages = 40;
 
     static readonly (string Name, bool Drain)[] Plans = [("caught-up", true), ("behind", false)];
 
@@ -169,8 +175,9 @@ public sealed class CheckoutGrain : Grain, ICheckoutGrain
     {
         var ran = new List<string>();
         string? skipped = null;
-        using (FlowTrace.Source.StartActivity("checkout", ActivityKind.Server))
+        using (var http = FlowTrace.Source.StartActivity("checkout", ActivityKind.Server))
         {
+            http?.SetTag(FlowTrace.Service, "checkout");
             await Task.Delay(TimeSpan.FromMilliseconds(30));
             for (var index = 0; index < Steps.Length; index++)
             {
@@ -187,9 +194,11 @@ public sealed class CheckoutGrain : Grain, ICheckoutGrain
                 await Task.Delay(TimeSpan.FromMilliseconds(30));
             }
 
-            using (var read = FlowTrace.Source.StartActivity("read"))
+            using (var read = FlowTrace.Source.StartActivity("read", ActivityKind.Client))
             {
                 read?.SetTag(FlowTrace.Method, FlowTrace.ReadMethod);
+                read?.SetTag(FlowTrace.Service, "checkout");
+                read?.SetTag(FlowTrace.Peer, "orders");
                 await GrainFactory.GetGrain<IOrderGrain>("order-1").Version();
             }
         }

@@ -1,6 +1,6 @@
 kind = "native"
 title = "Orleans flow"
-summary = "A board that reads OTLP traces from a ten-silo Orleans cluster and shows the call river."
+summary = "A board that reads OTLP traces from a ten-silo Orleans cluster and shows the call river, saturation, and the service map."
 status = "active"
 publishedAt = 2026-12-08
 technologies = ["C#", ".NET", "Orleans", "OpenTelemetry", "NATS"]

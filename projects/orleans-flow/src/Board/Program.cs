@@ -1,11 +1,19 @@
 using System.IO.Compression;
+using System.Text.Json;
 using Flow.Board;
 using Google.Protobuf;
 using OpenTelemetry.Proto.Collector.Trace.V1;
 
-if (args.Length != 1 || !Uri.TryCreate(args[0], UriKind.Absolute, out var listen))
+if (args.Length is < 1 or > 2 || !Uri.TryCreate(args[0], UriKind.Absolute, out var listen))
 {
-    Console.Error.WriteLine("usage: Board <listen-url>");
+    Console.Error.WriteLine("usage: Board <listen-url> [nats-monitor-url]");
+    return 2;
+}
+
+Uri? monitor = null;
+if (args.Length == 2 && !Uri.TryCreate(args[1], UriKind.Absolute, out monitor))
+{
+    Console.Error.WriteLine("usage: Board <listen-url> [nats-monitor-url]");
     return 2;
 }
 
@@ -14,9 +22,12 @@ builder.Logging.SetMinimumLevel(LogLevel.Warning);
 builder.WebHost.UseUrls(listen.AbsoluteUri);
 builder.Services.AddSingleton<SpanList>();
 var app = builder.Build();
+var http = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
 
-app.MapGet("/", (SpanList spans) => Results.Content(Page.Html(Page.From(spans.Snapshot())), "text/html; charset=utf-8"));
-app.MapGet("/board", (SpanList spans) => Results.Content(Page.Json(Page.From(spans.Snapshot())), "application/json; charset=utf-8"));
+app.MapGet("/", async (SpanList spans, CancellationToken cancel) =>
+    Results.Content(Page.Html(await Load(spans, cancel)), "text/html; charset=utf-8"));
+app.MapGet("/board", async (SpanList spans, CancellationToken cancel) =>
+    Results.Content(Page.Json(await Load(spans, cancel)), "application/json; charset=utf-8"));
 app.MapPost("/v1/traces", async (HttpRequest request, SpanList spans) =>
 {
     await using var body = ReadBody(request);
@@ -38,6 +49,26 @@ app.MapPost("/v1/traces", async (HttpRequest request, SpanList spans) =>
 
 app.Run();
 return 0;
+
+async Task<BoardView> Load(SpanList spans, CancellationToken cancel) =>
+    Page.From(spans.Snapshot(), await ReadConsumers(cancel));
+
+async Task<IReadOnlyList<ConsumerPending>> ReadConsumers(CancellationToken cancel)
+{
+    if (monitor is null)
+        return [];
+    try
+    {
+        var root = monitor.AbsoluteUri.TrimEnd('/');
+        return MonitorJson.Read(await http.GetStringAsync(root + "/jsz?streams=1&consumers=1", cancel));
+    }
+    catch (Exception error) when (error is HttpRequestException or JsonException or TaskCanceledException)
+    {
+        if (cancel.IsCancellationRequested)
+            throw;
+        return [];
+    }
+}
 
 static Stream ReadBody(HttpRequest request)
 {

@@ -40,8 +40,11 @@ internal static class RiverPage
     {
         using var doc = JsonDocument.Parse(json);
         Assert.Equal(
-            ["method", "p95Milliseconds", "stages", "missing"],
+            ["method", "p95Milliseconds", "stages", "missing", "saturation", "map"],
             doc.RootElement.EnumerateObject().Select(property => property.Name).ToArray());
+        Assert.Equal(
+            ["key", "p95Milliseconds", "consumer", "pending"],
+            doc.RootElement.GetProperty("saturation").EnumerateObject().Select(property => property.Name).ToArray());
         foreach (var stage in doc.RootElement.GetProperty("stages").EnumerateArray())
         {
             Assert.Equal(
@@ -52,7 +55,9 @@ internal static class RiverPage
         var river = JsonSerializer.Deserialize<RiverBody>(json);
         Assert.NotNull(river);
         Assert.NotNull(river.Stages);
-        Assert.Equal(["stages", "method", "p95", "missing"], BoardHomeTest.HtmlIds(html));
+        Assert.Equal(
+            ["stages", "method", "p95", "missing", "hot-key", "hot-p95", "consumer", "pending", "service-map"],
+            BoardHomeTest.HtmlIds(html));
         var rows = Rows(html);
         Assert.Equal(river.Stages.Length, rows.Length);
         for (var index = 0; index < rows.Length; index++)
@@ -70,6 +75,32 @@ internal static class RiverPage
         Assert.Equal(river.Method ?? "", Text(html, "method"));
         Assert.Equal(river.P95Milliseconds?.ToString("0.0", CultureInfo.InvariantCulture) ?? "", Text(html, "p95"));
         Assert.Equal(river.Missing ?? "", Text(html, "missing"));
+
+        var board = JsonSerializer.Deserialize<BoardBody>(json);
+        Assert.NotNull(board);
+        Assert.NotNull(board.Saturation);
+        Assert.NotNull(board.Map);
+        Assert.Equal(board.Saturation.Key ?? "", Text(html, "hot-key"));
+        Assert.Equal(
+            board.Saturation.P95Milliseconds?.ToString("0.0", CultureInfo.InvariantCulture) ?? "",
+            Text(html, "hot-p95"));
+        Assert.Equal(board.Saturation.Consumer ?? "", Text(html, "consumer"));
+        Assert.Equal(board.Saturation.Pending?.ToString(CultureInfo.InvariantCulture) ?? "", Text(html, "pending"));
+        var map = Section(html, "service-map");
+        var edges = 0;
+        var cursor = 0;
+        while ((cursor = map.IndexOf("class=\"edge\"", cursor, StringComparison.Ordinal)) >= 0)
+        {
+            edges++;
+            cursor++;
+        }
+
+        Assert.Equal(board.Map.Length, edges);
+        foreach (var edge in board.Map)
+        {
+            Assert.Contains($"data-from=\"{edge.From}\"", map, StringComparison.Ordinal);
+            Assert.Contains($"data-to=\"{edge.To}\"", map, StringComparison.Ordinal);
+        }
     }
 
     static StageRow[] Rows(string html)
