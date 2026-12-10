@@ -19,13 +19,19 @@ static class Page
 {
     static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    public static BoardView From(IReadOnlyList<StoredSpan> spans, IReadOnlyList<ConsumerPending> consumers)
+    public static BoardView From(
+        IReadOnlyList<StoredSpan> hot,
+        IReadOnlyList<StoredSpan> saga,
+        IReadOnlyList<ConsumerPending> consumers)
     {
-        var hot = HotKey.Detect(spans);
+        var spans = new List<StoredSpan>(hot.Count + saga.Count);
+        spans.AddRange(hot);
+        spans.AddRange(saga);
+        var named = HotKey.Detect(spans);
         var backed = PendingConsumer.Detect(consumers);
         return River.Read(spans, DateTimeOffset.UtcNow) with
         {
-            Saturation = new SaturationView(hot?.Name, hot?.P95Milliseconds, backed?.Name, backed?.Pending),
+            Saturation = new SaturationView(named?.Name, named?.P95Milliseconds, backed?.Name, backed?.Pending),
             Map = ServiceMap.Read(spans),
         };
     }

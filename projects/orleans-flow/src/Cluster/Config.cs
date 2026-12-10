@@ -60,7 +60,7 @@ static class FlowTrace
     public const string Key = "flow.key";
     public const string Service = "flow.service";
     public const string Peer = "peer.service";
-    public const string ProjectionMethod = "Flow.Cluster.IProjectionGrain/Project";
+    public const string ProjectionMethod = "Flow.Cluster.IShelfGrain/Refresh";
     public const string ReadMethod = "Flow.Cluster.IOrderGrain/Version";
     public static readonly System.Diagnostics.ActivitySource Source = new(SourceName);
 }

@@ -20,15 +20,15 @@ if (args.Length == 2 && !Uri.TryCreate(args[1], UriKind.Absolute, out monitor))
 var builder = WebApplication.CreateBuilder();
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
 builder.WebHost.UseUrls(listen.AbsoluteUri);
-builder.Services.AddSingleton<SpanList>();
+builder.Services.AddSingleton<TraceLists>();
 var app = builder.Build();
 var http = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
 
-app.MapGet("/", async (SpanList spans, CancellationToken cancel) =>
-    Results.Content(Page.Html(await Load(spans, cancel)), "text/html; charset=utf-8"));
-app.MapGet("/board", async (SpanList spans, CancellationToken cancel) =>
-    Results.Content(Page.Json(await Load(spans, cancel)), "application/json; charset=utf-8"));
-app.MapPost("/v1/traces", async (HttpRequest request, SpanList spans) =>
+app.MapGet("/", async (TraceLists traces, CancellationToken cancel) =>
+    Results.Content(Page.Html(await Load(traces, cancel)), "text/html; charset=utf-8"));
+app.MapGet("/board", async (TraceLists traces, CancellationToken cancel) =>
+    Results.Content(Page.Json(await Load(traces, cancel)), "application/json; charset=utf-8"));
+app.MapPost("/v1/traces", async (HttpRequest request, TraceLists traces) =>
 {
     await using var body = ReadBody(request);
     using var buffer = new MemoryStream();
@@ -43,15 +43,18 @@ app.MapPost("/v1/traces", async (HttpRequest request, SpanList spans) =>
         return Results.BadRequest();
     }
 
-    spans.Add(Otlp.Read(parsed));
+    traces.Add(Otlp.Read(parsed));
     return Results.Bytes(new ExportTraceServiceResponse().ToByteArray(), "application/x-protobuf");
 });
 
 app.Run();
 return 0;
 
-async Task<BoardView> Load(SpanList spans, CancellationToken cancel) =>
-    Page.From(spans.Snapshot(), await ReadConsumers(cancel));
+async Task<BoardView> Load(TraceLists traces, CancellationToken cancel)
+{
+    var (hot, saga) = traces.Snapshot();
+    return Page.From(hot, saga, await ReadConsumers(cancel));
+}
 
 async Task<IReadOnlyList<ConsumerPending>> ReadConsumers(CancellationToken cancel)
 {

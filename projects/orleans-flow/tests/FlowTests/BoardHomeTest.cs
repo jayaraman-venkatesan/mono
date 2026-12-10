@@ -117,7 +117,7 @@ public sealed class BoardHomeTest
                     silo.Domains.OrderBy(name => name, StringComparer.Ordinal).ToArray());
             }
 
-            Assert.False(string.IsNullOrEmpty(status.HotKey));
+            Assert.Equal("maple", status.HotKey);
             Assert.True(status.HotCalls >= 10, $"hot calls were {status.HotCalls}");
             Assert.NotNull(status.Consumers);
             Assert.True(status.Consumers.Length >= 2);
@@ -137,6 +137,7 @@ public sealed class BoardHomeTest
                 .ThenBy(item => item.Name, StringComparer.Ordinal)
                 .ToArray();
             Assert.True(ranked.Length >= 2, $"monitor URL has no consumers: {monitor}");
+            Assert.Equal("lagging", ranked[0].Name);
             Assert.True(ranked[0].Pending >= 30, $"pending was {ranked[0].Pending}");
             Assert.True(
                 ranked[0].Pending >= 3 * ranked[1].Pending,
@@ -146,7 +147,7 @@ public sealed class BoardHomeTest
             Assert.NotNull(river.Method);
             Assert.NotNull(river.P95Milliseconds);
             Assert.NotNull(river.Stages);
-            Assert.EndsWith("/Project", river.Method, StringComparison.Ordinal);
+            Assert.Equal("Flow.Cluster.IShelfGrain/Refresh", river.Method);
             Assert.True(river.P95Milliseconds > 400, $"p95 was {river.P95Milliseconds}");
             Assert.Equal(status.SkippedStep, river.Missing);
             Assert.NotNull(status.CheckoutSteps);
@@ -243,7 +244,7 @@ public sealed class BoardHomeTest
         }
     }
 
-    static void AssertBoardNamesMethodsFromSpans(string root)
+    internal static void AssertBoardNamesMethodsFromSpans(string root)
     {
         string[] forbidden =
         [
@@ -253,8 +254,14 @@ public sealed class BoardHomeTest
             "CheckoutGrain",
             "OrderGrain",
             "RosterGrain",
+            "ShelfGrain",
             "caught-up",
             "behind",
+            "idle-lane",
+            "lagging",
+            "birch",
+            "cedar",
+            "maple",
         ];
         var boardSrc = Path.Combine(root, "src", "Board");
         foreach (var file in Directory.EnumerateFiles(boardSrc, "*.cs", SearchOption.AllDirectories))

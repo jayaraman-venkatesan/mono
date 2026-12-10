@@ -113,7 +113,7 @@ public static class Backlog
     public const string Stream = "ORDERS";
     public const int Messages = 40;
 
-    static readonly (string Name, bool Drain)[] Plans = [("caught-up", true), ("behind", false)];
+    static readonly (string Name, bool Drain)[] Plans = [("idle-lane", true), ("lagging", false)];
 
     public static async Task<ConsumerSnapshot[]> Open(string natsUrl)
     {

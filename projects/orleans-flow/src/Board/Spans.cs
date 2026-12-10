@@ -48,6 +48,47 @@ sealed class SpanList
     }
 }
 
+sealed class TraceLists
+{
+    readonly Lock _gate = new();
+    readonly SpanList _hot = new();
+    readonly SpanList _saga = new();
+
+    public void Add(IReadOnlyList<StoredSpan> incoming)
+    {
+        var sagaIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var span in incoming)
+        {
+            if (span.Kind == SpanKind.Server)
+                sagaIds.Add(span.TraceId);
+        }
+
+        var hot = new List<StoredSpan>();
+        var saga = new List<StoredSpan>();
+        foreach (var span in incoming)
+        {
+            if (sagaIds.Contains(span.TraceId))
+                saga.Add(span);
+            else
+                hot.Add(span);
+        }
+
+        lock (_gate)
+        {
+            if (hot.Count > 0)
+                _hot.Add(hot);
+            if (saga.Count > 0)
+                _saga.Add(saga);
+        }
+    }
+
+    public (IReadOnlyList<StoredSpan> Hot, IReadOnlyList<StoredSpan> Saga) Snapshot()
+    {
+        lock (_gate)
+            return (_hot.Snapshot(), _saga.Snapshot());
+    }
+}
+
 sealed record SlowMethodCard(string Name, double P95Milliseconds);
 
 static class SlowMethod

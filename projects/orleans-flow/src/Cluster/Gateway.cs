@@ -57,28 +57,28 @@ static class GatewayWork
         var hotCalls = 0;
         if (config.Injections.HotGrain)
         {
-            foreach (var key in new[] { "a", "b" })
+            foreach (var sku in new[] { "birch", "cedar" })
             {
                 for (var call = 0; call < 2; call++)
                 {
-                    var count = await Call("inventory", () => grains.GetGrain<IHotGrain>(key).Touch(), key);
+                    var count = await Call("inventory", () => grains.GetGrain<IHotGrain>(sku).Touch(), sku);
                     if (count > hotCalls)
                     {
                         hotCalls = count;
-                        hotKey = key;
+                        hotKey = sku;
                     }
                 }
             }
 
-            var queued = new Task<int>[20];
+            var queued = new Task<int>[40];
             for (var call = 0; call < queued.Length; call++)
-                queued[call] = Call("inventory", () => grains.GetGrain<IHotGrain>("c").Touch(), "c");
+                queued[call] = Call("inventory", () => grains.GetGrain<IHotGrain>("maple").Touch(), "maple");
             foreach (var count in await Task.WhenAll(queued))
             {
                 if (count > hotCalls)
                 {
                     hotCalls = count;
-                    hotKey = "c";
+                    hotKey = "maple";
                 }
             }
         }
