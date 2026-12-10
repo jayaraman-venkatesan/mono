@@ -1,11 +1,17 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DotNet.Testcontainers.Builders;
+using Google.Protobuf;
+using OpenTelemetry.Proto.Collector.Trace.V1;
+using OpenTelemetry.Proto.Common.V1;
+using OpenTelemetry.Proto.Trace.V1;
+using OtelSpan = OpenTelemetry.Proto.Trace.V1.Span;
 
 namespace FlowTests;
 
@@ -221,6 +227,29 @@ public sealed class BoardHomeTest
             Assert.DoesNotContain(status.SkippedStep!, map, StringComparison.Ordinal);
             Assert.DoesNotContain(ranked[0].Name, map, StringComparison.Ordinal);
             RiverPage.AssertAgree(page, boardJson);
+
+            var statusRaw = await http.GetStringAsync($"{statusUrl}/status", cancel);
+            using var statusDoc = JsonDocument.Parse(statusRaw);
+            var appliedVersion = 0;
+            var hasApplied = statusDoc.RootElement.TryGetProperty("appliedVersion", out var appliedEl)
+                && appliedEl.TryGetInt32(out appliedVersion);
+            var readWait = statusDoc.RootElement.TryGetProperty("readWaitMilliseconds", out var waitEl)
+                && waitEl.TryGetInt32(out var waited)
+                ? waited
+                : (int?)null;
+            var gap = hasApplied ? status.JournalVersion - appliedVersion : (int?)null;
+            var readStage = One(river.Stages, "Flow.Cluster.IOrderGrain/Version");
+            var (lagPage, lagJson) = await ReadLag(http, board, cancel);
+            var card = LagNumber(lagJson);
+            Assert.True(
+                gap is >= 1 && card == gap && readWait is >= 400 && card < readWait,
+                $"lag card {(card?.ToString(CultureInfo.InvariantCulture) ?? "empty")} is not journal {status.JournalVersion} minus applied {(hasApplied ? appliedVersion.ToString(CultureInfo.InvariantCulture) : "missing")} (read stage p95 {readStage.P95Milliseconds.ToString("0.0", CultureInfo.InvariantCulture)}, read wait {(readWait?.ToString(CultureInfo.InvariantCulture) ?? "missing")} ms)");
+            Assert.Equal(card!.Value.ToString(CultureInfo.InvariantCulture), RiverPage.Text(lagPage, "lag"));
+            RiverPage.AssertAgree(lagPage, lagJson);
+
+            var traced = VersionedTraces();
+            await AssertLagCard(traced, 1, cancel);
+            await AssertLagCard(StripVersions(traced), null, cancel);
         }
         finally
         {
@@ -229,6 +258,165 @@ public sealed class BoardHomeTest
             if (File.Exists(injections))
                 File.Delete(injections);
         }
+    }
+
+    static async Task<(string Html, string Json)> ReadLag(HttpClient http, string board, CancellationToken cancel)
+    {
+        var until = DateTime.UtcNow + TimeSpan.FromSeconds(15);
+        string json = "";
+        string html = "";
+        while (DateTime.UtcNow < until)
+        {
+            cancel.ThrowIfCancellationRequested();
+            json = await http.GetStringAsync($"{board}/board", cancel);
+            html = await http.GetStringAsync($"{board}/", cancel);
+            if (LagNumber(json) is not null)
+                return (html, json);
+            await Task.Delay(200, cancel);
+        }
+
+        return (html, json);
+    }
+
+    static int? LagNumber(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("lag", out var lag) || lag.ValueKind != JsonValueKind.Number)
+            return null;
+        return lag.GetInt32();
+    }
+
+    static async Task AssertLagCard(ExportTraceServiceRequest request, int? expected, CancellationToken cancel)
+    {
+        var (html, json) = await PostBoard(request, cancel);
+        using var doc = JsonDocument.Parse(json);
+        Assert.True(doc.RootElement.TryGetProperty("lag", out var lag), json);
+        if (expected is int number)
+        {
+            Assert.Equal(JsonValueKind.Number, lag.ValueKind);
+            Assert.Equal(number, lag.GetInt32());
+            Assert.Equal(number.ToString(CultureInfo.InvariantCulture), RiverPage.Text(html, "lag"));
+            Assert.NotEqual("5000", RiverPage.Text(html, "lag"));
+        }
+        else
+        {
+            Assert.Equal(JsonValueKind.Null, lag.ValueKind);
+            Assert.Equal("", RiverPage.Text(html, "lag"));
+        }
+
+        RiverPage.AssertAgree(html, json);
+    }
+
+    static async Task<(string Html, string Json)> PostBoard(ExportTraceServiceRequest request, CancellationToken cancel)
+    {
+        var root = ProjectRoot();
+        var project = Path.Combine(root, "src", "Board", "Board.csproj");
+        Build(root, project);
+        var board = $"http://127.0.0.1:{FreePort()}";
+        var child = Start(root, project, true, board);
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+            await WaitForBoard(http, board, child, cancel);
+            using var content = new ByteArrayContent(request.ToByteArray());
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/x-protobuf");
+            var posted = await http.PostAsync(new Uri($"{board}/v1/traces"), content, cancel);
+            var body = await posted.Content.ReadAsStringAsync(cancel);
+            Assert.True(posted.IsSuccessStatusCode, body);
+            var json = await http.GetStringAsync(new Uri($"{board}/board"), cancel);
+            var html = await http.GetStringAsync(new Uri($"{board}/"), cancel);
+            return (html, json);
+        }
+        finally
+        {
+            await child.DisposeAsync();
+        }
+    }
+
+    static ExportTraceServiceRequest VersionedTraces()
+    {
+        var request = new ExportTraceServiceRequest();
+        var scope = new ScopeSpans();
+        var resource = new ResourceSpans();
+        resource.ScopeSpans.Add(scope);
+        request.ResourceSpans.Add(resource);
+        var trace = new byte[16];
+        trace[0] = 7;
+        var start = DateTimeOffset.UtcNow.AddMinutes(-5);
+        scope.Spans.Add(TraceSpan(trace, 1, "command", OtelSpan.Types.SpanKind.Client, start, 5, ("flow.journal", 2)));
+        scope.Spans.Add(TraceSpan(trace, 2, "Project", OtelSpan.Types.SpanKind.Internal, start, 1200, ("flow.applied", 1)));
+        scope.Spans.Add(TraceSpan(
+            trace,
+            3,
+            "read",
+            OtelSpan.Types.SpanKind.Client,
+            start.AddMilliseconds(10),
+            5000,
+            ("rpc.method", "Flow.Cluster.IOrderGrain/Version")));
+        return request;
+    }
+
+    static ExportTraceServiceRequest StripVersions(ExportTraceServiceRequest source)
+    {
+        var copy = source.Clone();
+        foreach (var resource in copy.ResourceSpans)
+        {
+            foreach (var scope in resource.ScopeSpans)
+            {
+                foreach (var span in scope.Spans)
+                {
+                    for (var index = span.Attributes.Count - 1; index >= 0; index--)
+                    {
+                        var name = span.Attributes[index].Key;
+                        if (name is "flow.journal" or "flow.applied")
+                            span.Attributes.RemoveAt(index);
+                    }
+                }
+            }
+        }
+
+        return copy;
+    }
+
+    static OtelSpan TraceSpan(
+        byte[] trace,
+        int id,
+        string name,
+        OtelSpan.Types.SpanKind kind,
+        DateTimeOffset start,
+        double durationMs,
+        params (string Name, object Value)[] attributes)
+    {
+        var spanId = new byte[8];
+        spanId[0] = (byte)id;
+        var span = new OtelSpan
+        {
+            TraceId = ByteString.CopyFrom(trace),
+            SpanId = ByteString.CopyFrom(spanId),
+            Name = name,
+            Kind = kind,
+            StartTimeUnixNano = UnixNano(start),
+            EndTimeUnixNano = UnixNano(start.AddMilliseconds(durationMs)),
+        };
+        foreach (var (attribute, value) in attributes)
+        {
+            var entry = new KeyValue { Key = attribute };
+            if (value is int number)
+                entry.Value = new AnyValue { IntValue = number };
+            else
+                entry.Value = new AnyValue { StringValue = (string)value };
+            span.Attributes.Add(entry);
+        }
+
+        return span;
+    }
+
+    static ulong UnixNano(DateTimeOffset time)
+    {
+        var ticks = time.UtcDateTime.Ticks - DateTime.UnixEpoch.Ticks;
+        if (ticks < 0)
+            ticks = 0;
+        return (ulong)ticks * 100;
     }
 
     static void AssertBoardIgnoresInjections(string root)

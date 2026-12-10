@@ -32,7 +32,8 @@ internal sealed record BoardBody(
     [property: JsonPropertyName("stages")] StageBody[]? Stages,
     [property: JsonPropertyName("missing")] string? Missing,
     [property: JsonPropertyName("saturation")] SaturationBody? Saturation,
-    [property: JsonPropertyName("map")] EdgeBody[]? Map);
+    [property: JsonPropertyName("map")] EdgeBody[]? Map,
+    [property: JsonPropertyName("lag")] int? Lag);
 
 internal static class RiverPage
 {
@@ -40,7 +41,7 @@ internal static class RiverPage
     {
         using var doc = JsonDocument.Parse(json);
         Assert.Equal(
-            ["method", "p95Milliseconds", "stages", "missing", "saturation", "map"],
+            ["method", "p95Milliseconds", "stages", "missing", "saturation", "map", "lag"],
             doc.RootElement.EnumerateObject().Select(property => property.Name).ToArray());
         AssertSaturationNames(doc.RootElement.GetProperty("saturation"));
         foreach (var stage in doc.RootElement.GetProperty("stages").EnumerateArray())
@@ -54,7 +55,7 @@ internal static class RiverPage
         Assert.NotNull(river);
         Assert.NotNull(river.Stages);
         Assert.Equal(
-            ["stages", "method", "p95", "missing", "hot-key", "hot-p95", "consumer", "pending", "service-map"],
+            ["stages", "method", "p95", "missing", "hot-key", "hot-p95", "consumer", "pending", "lag", "service-map"],
             BoardHomeTest.HtmlIds(html));
         var rows = Rows(html);
         Assert.Equal(river.Stages.Length, rows.Length);
@@ -84,6 +85,7 @@ internal static class RiverPage
             Text(html, "hot-p95"));
         Assert.Equal(board.Saturation.Consumer ?? "", Text(html, "consumer"));
         Assert.Equal(board.Saturation.Pending?.ToString(CultureInfo.InvariantCulture) ?? "", Text(html, "pending"));
+        Assert.Equal(board.Lag?.ToString(CultureInfo.InvariantCulture) ?? "", Text(html, "lag"));
         var map = Section(html, "service-map");
         var edges = 0;
         var cursor = 0;

@@ -19,7 +19,9 @@ sealed record ClusterStatus(
     IReadOnlyList<ConsumerView> Consumers,
     IReadOnlyList<string> CheckoutSteps,
     string? SkippedStep,
-    int JournalVersion);
+    int JournalVersion,
+    int AppliedVersion,
+    int ReadWaitMilliseconds);
 
 static class SiloStartup
 {
@@ -96,9 +98,10 @@ static class GatewayWork
         await grains.GetGrain<IOrderGrain>("order-1").Version();
         var checkout = await RunCheckouts(grains);
         var order = grains.GetGrain<IOrderGrain>("order-1");
-        await order.Append("opened");
-        await order.Append("recorded");
+        await Append(order, "opened");
+        await Append(order, "recorded");
         var version = await order.Version();
+        var (applied, readWait) = await ProjectionLag(grains, order, config.Injections.SlowProjection);
         var traces = services.GetRequiredService<TracerProvider>();
         if (!traces.ForceFlush(10_000))
             throw new InvalidOperationException("gateway trace flush failed");
@@ -110,7 +113,49 @@ static class GatewayWork
             consumers,
             checkout.Steps,
             checkout.Skipped,
-            version);
+            version,
+            applied,
+            readWait);
+    }
+
+    static async Task Append(IOrderGrain order, string fact)
+    {
+        using var activity = FlowTrace.Source.StartActivity("command", ActivityKind.Client);
+        activity?.SetTag(FlowTrace.Service, "gateway");
+        activity?.SetTag(FlowTrace.Peer, "orders");
+        var version = await order.Append(fact);
+        activity?.SetTag(FlowTrace.Journal, version);
+    }
+
+    static async Task<(int Applied, int ReadWait)> ProjectionLag(
+        IGrainFactory grains,
+        IOrderGrain order,
+        bool slow)
+    {
+        if (!slow)
+            return (await order.Applied(), 0);
+
+        var apply = Call("catalog", () => grains.GetGrain<IProjectionGrain>("fresh").Apply());
+        var gate = grains.GetGrain<IGateGrain>("apply");
+        var until = DateTime.UtcNow + TimeSpan.FromSeconds(30);
+        while (!await gate.IsOpen())
+        {
+            if (DateTime.UtcNow > until)
+                throw new InvalidOperationException("apply did not start");
+            await Task.Delay(20);
+        }
+
+        var watch = Stopwatch.StartNew();
+        using (var read = FlowTrace.Source.StartActivity("read", ActivityKind.Client))
+        {
+            read?.SetTag(FlowTrace.Service, "checkout");
+            read?.SetTag(FlowTrace.Peer, "orders");
+            await order.Version();
+        }
+
+        watch.Stop();
+        await apply;
+        return (await order.Applied(), (int)watch.ElapsedMilliseconds);
     }
 
     static async Task<CheckoutResult> RunCheckouts(IGrainFactory grains)

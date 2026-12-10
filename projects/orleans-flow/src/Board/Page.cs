@@ -13,7 +13,8 @@ sealed record BoardView(
     IReadOnlyList<StageView> Stages,
     string? Missing,
     SaturationView? Saturation = null,
-    IReadOnlyList<EdgeView>? Map = null);
+    IReadOnlyList<EdgeView>? Map = null,
+    int? Lag = null);
 
 static class Page
 {
@@ -33,6 +34,7 @@ static class Page
         {
             Saturation = new SaturationView(named?.Name, named?.P95Milliseconds, backed?.Name, backed?.Pending),
             Map = ServiceMap.Read(spans),
+            Lag = Lag.Read(spans),
         };
     }
 
@@ -116,6 +118,8 @@ static class Page
             + WebUtility.HtmlEncode(saturation.Consumer ?? "")
             + "</p><p id=\"pending\">"
             + (saturation.Pending?.ToString(CultureInfo.InvariantCulture) ?? "")
+            + "</p></div><div class=\"card\"><span>Lag</span><p id=\"lag\">"
+            + (view.Lag?.ToString(CultureInfo.InvariantCulture) ?? "")
             + "</p></div></div><h1>Service map</h1><section id=\"service-map\">"
             + edges
             + "</section></body></html>";
