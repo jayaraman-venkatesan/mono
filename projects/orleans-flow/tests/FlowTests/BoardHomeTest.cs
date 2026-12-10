@@ -243,7 +243,7 @@ public sealed class BoardHomeTest
         }
     }
 
-    static void AssertBoardNamesMethodsFromSpans(string root)
+    internal static void AssertBoardNamesMethodsFromSpans(string root)
     {
         string[] forbidden =
         [
@@ -253,8 +253,14 @@ public sealed class BoardHomeTest
             "CheckoutGrain",
             "OrderGrain",
             "RosterGrain",
+            "ShelfGrain",
             "caught-up",
             "behind",
+            "idle-lane",
+            "lagging",
+            "birch",
+            "cedar",
+            "maple",
         ];
         var boardSrc = Path.Combine(root, "src", "Board");
         foreach (var file in Directory.EnumerateFiles(boardSrc, "*.cs", SearchOption.AllDirectories))
