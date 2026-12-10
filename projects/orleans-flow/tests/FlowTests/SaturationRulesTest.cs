@@ -131,7 +131,7 @@ public sealed class SaturationRulesTest
     {
         using var doc = JsonDocument.Parse(json);
         Assert.Equal(
-            ["method", "p95Milliseconds", "stages", "missing", "saturation", "map"],
+            ["method", "p95Milliseconds", "stages", "missing", "saturation", "map", "lag"],
             doc.RootElement.EnumerateObject().Select(property => property.Name).ToArray());
         RiverPage.AssertSaturationNames(doc.RootElement.GetProperty("saturation"));
         Assert.NotNull(body.Map);

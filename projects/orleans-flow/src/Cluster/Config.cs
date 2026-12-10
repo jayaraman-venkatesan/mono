@@ -62,6 +62,8 @@ static class FlowTrace
     public const string Peer = "peer.service";
     public const string ProjectionMethod = "Flow.Cluster.IShelfGrain/Refresh";
     public const string ReadMethod = "Flow.Cluster.IOrderGrain/Version";
+    public const string Journal = "flow.journal";
+    public const string Applied = "flow.applied";
     public static readonly System.Diagnostics.ActivitySource Source = new(SourceName);
 }
 

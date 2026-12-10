@@ -242,13 +242,10 @@ public sealed class BoardHomeTest
             var (lagPage, lagJson) = await ReadLag(http, board, cancel);
             var card = LagNumber(lagJson);
             Assert.True(
-                gap is >= 1 && card == gap,
+                gap is >= 1 && card == gap && readWait is >= 400 && card < readWait,
                 $"lag card {(card?.ToString(CultureInfo.InvariantCulture) ?? "empty")} is not journal {status.JournalVersion} minus applied {(hasApplied ? appliedVersion.ToString(CultureInfo.InvariantCulture) : "missing")} (read stage p95 {readStage.P95Milliseconds.ToString("0.0", CultureInfo.InvariantCulture)}, read wait {(readWait?.ToString(CultureInfo.InvariantCulture) ?? "missing")} ms)");
             Assert.Equal(card!.Value.ToString(CultureInfo.InvariantCulture), RiverPage.Text(lagPage, "lag"));
-            if (readWait is int waitMs)
-                Assert.True(card.Value < waitMs, $"lag {card} used the {waitMs} ms read that waited behind the apply");
             RiverPage.AssertAgree(lagPage, lagJson);
-            await File.WriteAllTextAsync("/tmp/orleans-flow-s6-board.html", lagPage, cancel);
 
             var traced = VersionedTraces();
             await AssertLagCard(traced, 1, cancel);

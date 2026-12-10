@@ -9,6 +9,7 @@ namespace Flow.Cluster;
 public interface IProjectionGrain : IGrainWithStringKey
 {
     Task Project();
+    Task Apply();
 }
 
 public interface IHotGrain : IGrainWithStringKey
@@ -30,6 +31,14 @@ public interface IOrderGrain : IGrainWithStringKey
 {
     Task<int> Append(string fact);
     Task<int> Version();
+    Task<int> Applied();
+    Task<int> HoldApply();
+}
+
+public interface IGateGrain : IGrainWithStringKey
+{
+    Task Open();
+    Task<bool> IsOpen();
 }
 
 public interface IRosterGrain : IGrainWithStringKey
@@ -80,6 +89,23 @@ public sealed class ProjectionGrain : Grain, IProjectionGrain
             activity?.SetTag(FlowTrace.Method, FlowTrace.ProjectionMethod);
             activity?.SetTag(FlowTrace.Service, "catalog");
             await Task.Delay(TimeSpan.FromMilliseconds(1200));
+        }
+
+        if (!_traces.ForceFlush(10_000))
+            throw new InvalidOperationException("projection trace flush failed");
+    }
+
+    public async Task Apply()
+    {
+        if (!_config.Injections.SlowProjection)
+            return;
+
+        using (var activity = FlowTrace.Source.StartActivity("Project"))
+        {
+            activity?.SetTag(FlowTrace.Method, FlowTrace.ProjectionMethod);
+            activity?.SetTag(FlowTrace.Service, "catalog");
+            var applied = await GrainFactory.GetGrain<IOrderGrain>("order-1").HoldApply();
+            activity?.SetTag(FlowTrace.Applied, applied);
         }
 
         if (!_traces.ForceFlush(10_000))
@@ -212,6 +238,7 @@ public sealed class CheckoutGrain : Grain, ICheckoutGrain
 public sealed class OrderGrain : Grain, IOrderGrain
 {
     readonly List<string> _facts = [];
+    int _applied;
 
     public Task<int> Append(string fact)
     {
@@ -220,6 +247,30 @@ public sealed class OrderGrain : Grain, IOrderGrain
     }
 
     public Task<int> Version() => Task.FromResult(_facts.Count);
+
+    public Task<int> Applied() => Task.FromResult(_applied);
+
+    public async Task<int> HoldApply()
+    {
+        var behind = Math.Max(0, _facts.Count - 1);
+        await GrainFactory.GetGrain<IGateGrain>("apply").Open();
+        await Task.Delay(TimeSpan.FromMilliseconds(1200));
+        _applied = behind;
+        return _applied;
+    }
+}
+
+public sealed class GateGrain : Grain, IGateGrain
+{
+    bool _open;
+
+    public Task Open()
+    {
+        _open = true;
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> IsOpen() => Task.FromResult(_open);
 }
 
 public sealed class RosterGrain : Grain, IRosterGrain
